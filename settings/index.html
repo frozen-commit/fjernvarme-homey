@@ -213,7 +213,7 @@
         <div style="flex:0 0 auto;display:flex;gap:6px">
           <button class="btn ghost hist-range" type="button" data-days="30">30</button>
           <button class="btn ghost hist-range" type="button" data-days="90">90</button>
-          <button class="btn ghost hist-range" type="button" data-days="365">365</button>
+          <button class="btn ghost hist-range" type="button" data-days="0">Alt</button>
         </div>
       </div>
       <div style="margin-top:10px">
@@ -399,6 +399,17 @@
         },
       };
 
+      const MONTHS_DA = {
+        '01': 'januar', '02': 'februar', '03': 'marts', '04': 'april',
+        '05': 'maj', '06': 'juni', '07': 'juli', '08': 'august',
+        '09': 'september', '10': 'oktober', '11': 'november', '12': 'december',
+      };
+      const MONTHS_EN = {
+        '01': 'January', '02': 'February', '03': 'March', '04': 'April',
+        '05': 'May', '06': 'June', '07': 'July', '08': 'August',
+        '09': 'September', '10': 'October', '11': 'November', '12': 'December',
+      };
+
       window.initSettings = function initSettings() {
         const $ = (id) => document.getElementById(id);
         let utilityList = [];
@@ -431,9 +442,22 @@
           render();
         }
 
+        /** ISO day or timestamp -> dd/mm/yyyy (with hh:mm for timestamps). */
+        function fmtDay(value) {
+          const parts = String(value || '').slice(0, 10).split('-');
+          return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : String(value || '');
+        }
         function fmtDate(value) {
           if (!value) return '–';
-          try { return new Date(value).toLocaleString(lang === 'en' ? 'en-GB' : 'da-DK'); } catch (e) { return String(value); }
+          try {
+            const date = new Date(value);
+            if (!Number.isFinite(date.getTime())) return String(value);
+            const day = fmtDay(value);
+            const time = String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
+            return day + ', ' + time;
+          } catch (e) {
+            return String(value);
+          }
         }
         function fmtNum(value, decimals) {
           if (value == null || !Number.isFinite(Number(value))) return '–';
@@ -543,7 +567,13 @@
             $('dMonth').textContent = fmtNum(snap.heat.kwhMonth, 1) + ' kWh';
             $('dYear').textContent = fmtNum(snap.heat.kwhYear, 1) + ' kWh';
             $('dReturn').textContent = snap.temps && snap.temps.returnTemp != null ? fmtNum(snap.temps.returnTemp, 1) + ' °C' : '–';
-            $('dataSince').textContent = snap.dataSince ? t('data.since', { month: snap.dataSince }) : '';
+            let since = '';
+            if (snap.dataSince && /^\d{4}-\d{2}$/.test(String(snap.dataSince))) {
+              const [year, month] = String(snap.dataSince).split('-');
+              const names = lang === 'en' ? MONTHS_EN : MONTHS_DA;
+              since = (names[month] || month) + ' ' + year;
+            }
+            $('dataSince').textContent = since ? t('data.since', { month: since }) : '';
 
           const econ = snap.economy || {};
           if (econ.effectivePriceDkkPerKwh != null) {
@@ -702,15 +732,18 @@
           showMessage($('sessionMsg'), res.ok ? 'Login OK' : t('login.error') + res.error, res.ok ? 'ok' : 'error');
         });
 
-        let histDays = 90;
+        let histDays = 0; // 0 = all days the account has
 
         function drawHistory() {
           const svg = $('chart');
           if (!svg) return;
           const all = (state.snapshot && state.snapshot.history) || [];
-          const cutoff = new Date(Date.now() - (histDays - 1) * 864e5).toISOString().slice(0, 10);
-          let points = all.filter((p) => p && p.date && p.date >= cutoff);
-          if (!points.length) points = all.slice(-histDays);
+          let points = all;
+          if (histDays > 0) {
+            const cutoff = new Date(Date.now() - (histDays - 1) * 864e5).toISOString().slice(0, 10);
+            points = all.filter((p) => p && p.date && p.date >= cutoff);
+            if (!points.length) points = all.slice(-histDays);
+          }
           svg.innerHTML = '';
           if (!points.length) {
             $('histStats').textContent = t('history.empty');
@@ -742,21 +775,22 @@
             t('history.days', { n: points.length }) + ' · ' + fmtNum(total, 0) + ' kWh · ' +
             t('history.avg') + ' ' + fmtNum(total / points.length, 1) + ' kWh';
           $('histRange').textContent = t('history.range', {
-            from: points[0].date,
-            to: points[points.length - 1].date,
+            from: fmtDay(points[0].date),
+            to: fmtDay(points[points.length - 1].date),
             max: fmtNum(max, 0),
           });
         }
 
         for (const button of document.querySelectorAll('.hist-range')) {
           button.addEventListener('click', () => {
-            histDays = Number(button.getAttribute('data-days')) || 90;
+            const value = Number(button.getAttribute('data-days'));
+            histDays = Number.isFinite(value) ? value : 0;
             for (const other of document.querySelectorAll('.hist-range')) other.classList.remove('primary');
             button.classList.add('primary');
             drawHistory();
           });
         }
-        const histDefault = document.querySelector('.hist-range[data-days="90"]');
+        const histDefault = document.querySelector('.hist-range[data-days="0"]');
         if (histDefault) histDefault.classList.add('primary');
 
         $('btnForceFull').addEventListener('click', async () => {

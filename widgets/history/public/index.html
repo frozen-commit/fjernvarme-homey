@@ -12,7 +12,7 @@
       <div class="ranges">
         <button class="range" type="button" data-days="30">30</button>
         <button class="range" type="button" data-days="90">90</button>
-        <button class="range" type="button" data-days="365">365</button>
+        <button class="range" type="button" data-days="0">Alt</button>
       </div>
     </div>
     <div class="chart-wrap">
@@ -66,7 +66,8 @@
 
     <script>
       let all = [];
-      let days = 90;
+      // 0 means "everything since the account started reporting".
+      let days = 0;
       let HomeyApi = null;
 
       function onHomeyReady(Homey) {
@@ -75,7 +76,8 @@
 
         for (const button of document.querySelectorAll('.range')) {
           button.addEventListener('click', () => {
-            days = Number(button.getAttribute('data-days')) || 90;
+            const value = Number(button.getAttribute('data-days'));
+            days = Number.isFinite(value) ? value : 0;
             mark();
             draw();
           });
@@ -89,6 +91,12 @@
         for (const button of document.querySelectorAll('.range')) {
           button.classList.toggle('active', Number(button.getAttribute('data-days')) === days);
         }
+      }
+
+      /** ISO day (2026-11-26) -> Danish display date (26/11/2026). */
+      function fmtDay(iso) {
+        const parts = String(iso || '').split('-');
+        return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : String(iso || '');
       }
 
       function fmt(value, decimals) {
@@ -113,9 +121,12 @@
 
       function draw(data) {
         const svg = document.getElementById('chart');
-        const cutoff = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
-        let points = all.filter((point) => point && point.date && point.date >= cutoff);
-        if (!points.length) points = all.slice(-days);
+        let points = all;
+        if (days > 0) {
+          const cutoff = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
+          points = all.filter((point) => point && point.date && point.date >= cutoff);
+          if (!points.length) points = all.slice(-days);
+        }
 
         if (!points.length) {
           svg.innerHTML = '';
@@ -137,7 +148,7 @@
           const x = pad + index * slot;
           const y = height - pad - barHeight;
           markup +=
-            '<g><title>' + point.date + ': ' + fmt(value, 1) + ' kWh</title>' +
+            '<g><title>' + fmtDay(point.date) + ': ' + fmt(value, 1) + ' kWh</title>' +
             '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) +
             '" height="' + barHeight.toFixed(1) + '" rx="1"></rect></g>';
         });
@@ -146,9 +157,13 @@
         const total = points.reduce((sum, point) => sum + (Number(point.kwh) || 0), 0);
         document.getElementById('stats').textContent =
           points.length + ' dage · ' + fmt(total, 0) + ' kWh · gns. ' + fmt(total / points.length, 1) + ' kWh';
+        const fetched = data && data.fetchedAt ? new Date(data.fetchedAt) : null;
+        const fetchedText = fetched
+          ? String(fetched.getDate()).padStart(2, '0') + '/' + String(fetched.getMonth() + 1).padStart(2, '0') + '/' + fetched.getFullYear()
+          : '';
         document.getElementById('foot').textContent =
-          points[0].date + ' – ' + points[points.length - 1].date + ' · maks ' + fmt(max, 0) + ' kWh' +
-          (data && data.fetchedAt ? ' · hentet ' + new Date(data.fetchedAt).toLocaleDateString('da-DK') : '');
+          fmtDay(points[0].date) + ' – ' + fmtDay(points[points.length - 1].date) + ' · maks ' + fmt(max, 0) + ' kWh' +
+          (fetchedText ? ' · hentet ' + fetchedText : '');
       }
 
       window.addEventListener('resize', () => draw({}));
