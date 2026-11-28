@@ -61,6 +61,5 @@ module.exports = class FjernvarmeDevice extends Homey.Device {
       /* keep ISO */
     }
     await set('fjernvarme_last_sync', synced);
-    await set('fjernvarme_status', this.homey.app.status && this.homey.app.status.state ? this.homey.app.status.state : 'ok');
   }
 };

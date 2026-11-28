@@ -88,8 +88,7 @@
         "fjernvarme_price",
         "fjernvarme_cost_day",
         "fjernvarme_cost_month",
-        "fjernvarme_motivation",
-        "fjernvarme_status"
+        "fjernvarme_motivation"
       ],
       "pair": [
         {
@@ -250,13 +249,6 @@
       "setable": false,
       "uiComponent": "sensor",
       "insights": false
-    },
-    "fjernvarme_status": {
-      "type": "string",
-      "title": "Sync status",
-      "getable": true,
-      "setable": false,
-      "uiComponent": "sensor"
     }
   },
   "flow": {

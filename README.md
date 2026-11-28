@@ -16,12 +16,32 @@ portal through KMD's Easy Energy / Min Forsyning 2 platform.
 | `fjernvarme_kwh_year` | Year to date (kWh) |
 | `measure_temperature` | Return temperature (°C, from KMD cooling data) |
 | `fjernvarme_forward_temp` | Flow/supply temperature (°C) |
+| `fjernvarme_expected_return_temp` | Neutral return temperature the tariff expects (°C) |
 | `fjernvarme_cooling` | Flow − return (°C) |
 | `fjernvarme_balance` | Balance on the account (DKK) |
 | `meter_water` | Circulating water year to date (m³) |
+| `fjernvarme_price` | Heat price from the utility tariff (DKK/kWh) |
+| `fjernvarme_cost_day` | Cost for the latest day (DKK) |
+| `fjernvarme_cost_month` | Cost month to date (DKK) |
+| `fjernvarme_motivation` | Cooling bonus (+) or penalty (−) (DKK/kWh) |
+| `fjernvarme_last_sync` | When data was last fetched |
+
+Cooling economics follow the utility's published tariff: a heat price per kWh, a
+neutral band for the return temperature and a per-degree incentive. Where the
+utility publishes a flow-dependent band (as Struer Energi does: 33–35 °C neutral
+at 60 °C flow, 30–32 °C at 66–70 °C), `fjernvarme_expected_return_temp` is
+interpolated from the actual flow temperature instead of using a fixed midpoint.
 
 Flow cards: **Sync now** (action), **Data was synced** and **Sync failed**
 (triggers).
+
+## Settings
+
+The settings view is **Danish by default** with a language switch (Dansk /
+English) in the top right corner; the choice is stored with the app and also
+controls number and date formatting. Prices and cooling thresholds are shown
+with the selected utility's tariff as placeholder, and an empty field means "use
+the tariff" rather than an override.
 
 ## How login works (important)
 
