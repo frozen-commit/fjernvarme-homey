@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fjernvarme nu</title>
+    <script type="text/javascript" src="/homey.js" data-origin="widget"></script>
+  </head>
+  <body class="homey-widget homey-widget-small">
+    <div id="empty" class="empty homey-text-small-light" hidden>
+      Ingen data endnu. Kør en MitID-sync i appen, så hentes tallene fra KMD.
+    </div>
+    <div class="grid" id="grid">
+      <div class="cell">
+        <div class="label homey-text-small-light">Retur</div>
+        <div class="value homey-text-bold" id="vReturn">–</div>
+        <div class="sub homey-text-small-light" id="sReturn"></div>
+      </div>
+      <div class="cell">
+        <div class="label homey-text-small-light">Fremløb</div>
+        <div class="value homey-text-bold" id="vForward">–</div>
+        <div class="sub homey-text-small-light" id="sForward"></div>
+      </div>
+      <div class="cell">
+        <div class="label homey-text-small-light">Seneste døgn</div>
+        <div class="value homey-text-bold" id="vDay">–</div>
+        <div class="sub homey-text-small-light" id="sDay"></div>
+      </div>
+      <div class="cell">
+        <div class="label homey-text-small-light">Din pris</div>
+        <div class="value homey-text-bold" id="vPrice">–</div>
+        <div class="sub homey-text-small-light" id="sPrice"></div>
+      </div>
+      <div class="cell">
+        <div class="label homey-text-small-light">Denne måned</div>
+        <div class="value small homey-text-medium" id="vMonth">–</div>
+      </div>
+      <div class="cell">
+        <div class="label homey-text-small-light">Saldo</div>
+        <div class="value small homey-text-medium" id="vBalance">–</div>
+      </div>
+      <div class="cell wide">
+        <div class="label homey-text-small-light">Sidst synkroniseret</div>
+        <div class="value small homey-text-medium" id="vSync">–</div>
+      </div>
+    </div>
+
+    <style>
+      body.homey-widget {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        color: var(--homey-text-color, inherit);
+        font-family: inherit;
+      }
+      .grid {
+        flex: 1 1 auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--homey-su-2, 8px);
+      }
+      .cell {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1px;
+        min-width: 0;
+      }
+      .wide {
+        grid-column: span 2;
+        border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+        padding-top: var(--homey-su-1, 4px);
+      }
+      .label { font-size: 12px; line-height: 1.2; opacity: 0.7; }
+      .value {
+        font-size: 21px; font-weight: 600; line-height: 1.15;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .value.small { font-size: 13px; font-weight: 500; }
+      .sub { font-size: 12px; line-height: 1.2; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .stale .value { color: var(--homey-color-orange, #d97706); }
+      .empty {
+        flex: 1 1 auto; display: flex; align-items: center; justify-content: center;
+        text-align: center; opacity: 0.8;
+      }
+      /* a class with display:flex would otherwise beat the [hidden] attribute */
+      .empty[hidden] { display: none; }
+    </style>
+
+    <script>
+      let HomeyApi = null;
+
+      function onHomeyReady(Homey) {
+        HomeyApi = Homey;
+        Homey.ready();
+        load();
+        setInterval(load, 2 * 60 * 1000);
+      }
+
+      function fmt(value, decimals) {
+        const number = Number(value);
+        if (value === null || value === undefined || !Number.isFinite(number)) return '–';
+        return number.toLocaleString('da-DK', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+        });
+      }
+
+      function fmtStamp(iso) {
+        if (!iso) return '–';
+        const date = new Date(iso);
+        if (!Number.isFinite(date.getTime())) return '–';
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        return day + '/' + month + '/' + date.getFullYear() + ' ' + hours + ':' + minutes;
+      }
+
+      function fmtDay(iso) {
+        const parts = String(iso || '').split('-');
+        return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : '–';
+      }
+
+      const EMPTY_TEXT = 'Ingen data endnu. Kør en MitID-sync i appen, så hentes tallene fra KMD.';
+
+      function showEmpty(empty, text) {
+        const box = document.getElementById('empty');
+        box.textContent = text || EMPTY_TEXT;
+        box.hidden = !empty;
+        document.getElementById('grid').style.display = empty ? 'none' : '';
+      }
+
+      async function load() {
+        try {
+          const data = await HomeyApi.api('GET', '/', {});
+          const hasData = data && (data.fetchedAt || data.kwhDay != null || data.returnTemp != null);
+          showEmpty(!hasData);
+          if (!hasData) return;
+          document.getElementById('vReturn').textContent =
+            data.returnTemp == null ? '–' : fmt(data.returnTemp, 1) + ' °C';
+          document.getElementById('sReturn').textContent =
+            data.expectedReturn == null ? '' : 'forventet ' + fmt(data.expectedReturn, 1) + ' °C';
+
+          document.getElementById('vForward').textContent =
+            data.forwardTemp == null ? '–' : fmt(data.forwardTemp, 1) + ' °C';
+          document.getElementById('sForward').textContent =
+            data.cooling == null ? '' : 'afkøling ' + fmt(data.cooling, 1) + ' °C';
+
+          document.getElementById('vDay').textContent =
+            data.kwhDay == null ? '–' : fmt(data.kwhDay, 0) + ' kWh';
+          document.getElementById('sDay').textContent = data.latestDay ? fmtDay(data.latestDay) : '';
+
+          document.getElementById('vPrice').textContent =
+            data.priceOere == null ? '–' : fmt(data.priceOere, 1) + ' øre/kWh';
+          document.getElementById('sPrice').textContent =
+            data.bonusOere == null || data.bonusOere === 0
+              ? ''
+              : data.bonusOere > 0
+                ? 'rabat ' + fmt(data.bonusOere, 1) + ' øre'
+                : 'gebyr ' + fmt(Math.abs(data.bonusOere), 1) + ' øre';
+
+          document.getElementById('vMonth').textContent =
+            data.kwhMonth == null ? '–' : fmt(data.kwhMonth, 0) + ' kWh';
+          document.getElementById('vBalance').textContent =
+            data.balance == null ? '–' : fmt(data.balance, 2) + ' kr.';
+
+          document.getElementById('vSync').textContent = fmtStamp(data.fetchedAt);
+        } catch (err) {
+          // A failed API call is not the same as "never synced"; say so.
+          showEmpty(true, 'Kunne ikke hente data: ' + (err && err.message ? err.message : 'ukendt fejl'));
+        }
+      }
+    </script>
+  </body>
+</html>

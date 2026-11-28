@@ -14,14 +14,14 @@ const DEFAULT_CONFIG = {
   plant: '460',
   utility: '0',
   mitidUserId: '',
-  syncHour: 6,
-  autoSync: false,
   priceDkkPerKwh: 0,
   bonusTemp: 30,
   penaltyTemp: 40,
   motivationPctPerK: 0,
   notifyOtp: true,
-    areaM2: 0,
+  staleDays: 3,
+  monthCostThreshold: 0, // 0 = off; DKK amount that fires the monthly trigger
+  areaM2: 0,
 };
 
 const POLL_INTERVAL_MS = 2000;
@@ -47,11 +47,13 @@ module.exports = class FjernvarmeApp extends Homey.App {
     this._qrSvgs = null;
 
     this._registerFlowCards();
+    this._startStaleCheck();
     this.log('Fjernvarme initialised', JSON.stringify({ plant: this.config.plant, utility: this.config.utility }));
   }
 
   async onUninit() {
     this._stopPolling();
+    this._stopStaleCheck();
     this._login = null;
   }
 
@@ -60,6 +62,63 @@ module.exports = class FjernvarmeApp extends Homey.App {
       await this.beginSync({ reason: 'flow' });
       return true;
     });
+
+    // "Monthly cost is above X" - a condition so flows can require it in an AND.
+    const monthCard = this.homey.flow.getConditionCard('month_cost_over');
+    if (monthCard) {
+      monthCard.registerRunListener(async (args) => {
+        const economy = (this.snapshot && this.snapshot.economy) || {};
+        const cost = Number(economy.costMonth);
+        if (!Number.isFinite(cost)) return false;
+        return cost > Number(args.threshold);
+      });
+    }
+  }
+
+  /** Reminder when the data has not been synced for a number of days. */
+  _startStaleCheck() {
+    this._stopStaleCheck();
+    this._staleTimer = this.homey.setInterval(
+      () => this._checkStale().catch((err) => this.error('stale check', err)),
+      6 * 60 * 60 * 1000,
+    );
+    this._checkStale().catch((err) => this.error('stale check', err));
+  }
+
+  _stopStaleCheck() {
+    if (this._staleTimer) {
+      this.homey.clearInterval(this._staleTimer);
+      this._staleTimer = null;
+    }
+  }
+
+  async _checkStale() {
+    const last = this.homey.settings.get('lastSyncAt');
+    if (!last) return;
+    const configured = Number(this.config.staleDays);
+    const days = Number.isFinite(configured) && configured > 0 ? configured : 3;
+    const age = (Date.now() - new Date(last).getTime()) / 864e5;
+    if (!(age >= days)) return;
+    if (this.homey.settings.get('flagStaleNotified')) return;
+    this.homey.settings.set('flagStaleNotified', true);
+    const card = this.homey.flow.getTriggerCard('sync_stale');
+    if (!card) return;
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat('da-DK', {
+        timeZone: 'Europe/Copenhagen',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      })
+        .formatToParts(new Date(last))
+        .map((part) => [part.type, part.value]),
+    );
+    await card
+      .trigger({
+        days: Math.floor(age),
+        last_sync: `${parts.day}/${parts.month}/${parts.year}`,
+      })
+      .catch(() => {});
   }
 
   // ------------------------------------------------------------------ config
@@ -212,10 +271,22 @@ module.exports = class FjernvarmeApp extends Homey.App {
   }
 
   async _notifyOtp(otp) {
-    if (!this.homey.notifications) return;
-    await this.homey.notifications.createNotification({
-      excerpt: `MitID-kode ${otp}: tast koden i MitID-appen for at hente fjernvarmedata`,
-    });
+    // createNotification writes to Homey's own notification list; a real phone
+    // push has to come from a flow using Homey's "Send push notification" card,
+    // so this trigger is what lets the user build that flow.
+    const card = this.homey.flow.getTriggerCard('otp_ready');
+    if (card) {
+      await card.trigger({ code: String(otp) }).catch(() => {});
+    }
+    if (!this.homey.notifications) {
+      this.log('notifications manager mangler; kun flow-triggeren blev affyret');
+      return;
+    }
+    await this.homey.notifications
+      .createNotification({
+        excerpt: `MitID-kode ${otp}: tast koden i MitID-appen for at hente fjernvarmedata`,
+      })
+      .catch((err) => this.error('notification fejlede', err));
   }
 
   /** Complete the approved login and run one sync. */
@@ -336,22 +407,88 @@ module.exports = class FjernvarmeApp extends Homey.App {
   async _publish(snapshot) {
     const device = await this._device();
     if (device) await device.applySnapshot(snapshot);
-    const card = this.homey.flow.getDeviceTriggerCard('sync_completed');
-    if (device && card) {
+    const card = this.homey.flow.getTriggerCard('sync_completed');
+    if (card) {
       await card
-        .trigger(device, {
+        .trigger({
           kwh_day: snapshot.heat && snapshot.heat.kwhLastDay != null ? snapshot.heat.kwhLastDay : 0,
           return_temp: snapshot.temps && snapshot.temps.returnTemp != null ? snapshot.temps.returnTemp : 0,
         })
         .catch((e) => this.error('trigger sync_completed failed', e));
     }
+    await this._evaluateTriggers(snapshot);
+    // a successful sync clears the stale reminder
+    this.homey.settings.set('flagStaleNotified', false);
+  }
+
+  /** Fire the return-temperature trigger only when it crosses above expected. */
+  async _evaluateTriggers(snapshot) {
+    try {
+      const temps = snapshot.temps || {};
+      const actual = Number(temps.returnTemp);
+      const expected = Number(temps.expectedReturnTemp);
+      const wasOver = Boolean(this.homey.settings.get('flagOverExpected'));
+      const isOver = Number.isFinite(actual) && Number.isFinite(expected) && actual > expected;
+      this.homey.settings.set('flagOverExpected', isOver);
+      if (!isOver || wasOver) return;
+      const card = this.homey.flow.getTriggerCard('return_over_expected');
+      if (!card) return;
+      await card
+        .trigger({
+          actual: Math.round(actual * 10) / 10,
+          expected: Math.round(expected * 10) / 10,
+          difference: Math.round((actual - expected) * 10) / 10,
+        })
+        .catch(() => {});
+    } catch (err) {
+      this.error('evaluate triggers', err);
+    }
+
+    try {
+      await this._evaluateMonthCost(snapshot);
+    } catch (err) {
+      this.error('evaluate month cost', err);
+    }
+  }
+
+  /**
+   * Fire once when the month-to-date cost crosses the configured amount.
+   *
+   * Homey matches a trigger's own arguments, so the threshold cannot live in the
+   * flow card; it is an app setting instead, and the flag resets when the month
+   * changes.
+   */
+  async _evaluateMonthCost(snapshot) {
+    const threshold = Number(this.config.monthCostThreshold);
+    if (!Number.isFinite(threshold) || threshold <= 0) return;
+    const economy = (snapshot && snapshot.economy) || {};
+    const cost = Number(economy.costMonth);
+    if (!Number.isFinite(cost)) return;
+
+    const month = new Date().toISOString().slice(0, 7);
+    const stored = this.homey.settings.get('costOverFlag') || {};
+    if (stored.month !== month) {
+      this.homey.settings.set('costOverFlag', { month, fired: false });
+    }
+    const state = this.homey.settings.get('costOverFlag') || {};
+    if (cost <= threshold || state.fired) return;
+
+    this.homey.settings.set('costOverFlag', { month, fired: true });
+    const card = this.homey.flow.getTriggerCard('month_cost_threshold');
+    if (!card) return;
+    await card
+      .trigger({
+        cost: Math.round(cost * 100) / 100,
+        threshold,
+        month,
+      })
+      .catch(() => {});
   }
 
   async _triggerFailed(message) {
-    const device = await this._device();
-    const card = this.homey.flow.getDeviceTriggerCard('sync_failed');
-    if (device && card) {
-      await card.trigger(device, { error: String(message || 'ukendt fejl') }).catch(() => {});
+    const card = this.homey.flow.getTriggerCard('sync_failed');
+    if (card) {
+      await card.trigger({ error: String(message || 'ukendt fejl') }).catch(() => {});
     }
   }
 };

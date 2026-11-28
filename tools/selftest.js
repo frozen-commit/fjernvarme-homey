@@ -124,6 +124,23 @@ check('lib/sync: rundings-helper er hoisted (bruges før økonomi-afsnittet)', (
   if (constAlias !== -1 && historyBlock > constAlias) throw new Error('history-blokken ligger efter const-aliaset');
 });
 
+check('app.js: alle flow-kort i app.json er koblet op', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+  const flow = manifest.flow || {};
+  const appSource = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const ids = [];
+  for (const group of ['triggers', 'conditions', 'actions']) {
+    for (const card of flow[group] || []) ids.push(card.id);
+  }
+  if (!ids.length) throw new Error('ingen flow-kort i app.json');
+  for (const id of ids) {
+    if (!appSource.includes("'" + id + "'")) throw new Error(`flow-kortet '${id}' bruges ikke i app.js`);
+  }
+  if (appSource.includes('getDeviceTriggerCard')) {
+    throw new Error('getDeviceTriggerCard bruges, men kortene er deklareret som app-triggere (brug getTriggerCard)');
+  }
+});
+
 if (failures.length) {
   console.error(`\n${failures.length} fejl`);
   process.exit(1);

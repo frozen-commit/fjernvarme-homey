@@ -1,6 +1,6 @@
 {
   "name": "dk.fjernvarme",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "description": "Fjernvarme fra danske forsyningsselskaber (KMD Min Forsyning 2)",
   "main": "app.js",
   "license": "MIT",

@@ -33,8 +33,27 @@ utility publishes a flow-dependent band (as Struer Energi does: 33–35 °C neut
 at 60 °C flow, 30–32 °C at 66–70 °C), `fjernvarme_expected_return_temp` is
 interpolated from the actual flow temperature instead of using a fixed midpoint.
 
-Flow cards: **Sync now** (action), **Data was synced** and **Sync failed**
-(triggers).
+Flow cards:
+
+| Card | Type | Purpose |
+| --- | --- | --- |
+| `sync_now` | action | Start a MitID sync from a flow |
+| `otp_ready` | trigger | The MitID code is ready, carrying the code as a token |
+| `sync_completed` | trigger | Data was fetched, with the latest day's kWh and return temperature |
+| `sync_failed` | trigger | A sync failed, with the error message |
+| `return_over_expected` | trigger | Fires when the return temperature crosses above the neutral value for that flow temperature |
+| `month_cost_threshold` | trigger | Fires once when the month-to-date cost crosses the amount set in the app settings |
+| `sync_stale` | trigger | Fires once when the data has not been synced for the configured number of days |
+| `month_cost_over` | condition | "Monthly cost is above X" for use as an AND in a flow |
+
+`homey.notifications.createNotification` only writes to Homey's own notification
+list; an app cannot send a phone push. For a real push, build a flow: **when the
+MitID code is ready → send a push notification** (Homey's own card) with the `code`
+token. The settings switch only controls the in-app notification.
+
+The threshold for `month_cost_threshold` is an app setting rather than a flow
+argument, because Homey matches a trigger's own arguments and the app cannot know
+which values a user configured in their flows.
 
 ## Consumption history and Homey Insights
 
@@ -52,7 +71,15 @@ The settings view draws the result as a daily bar chart (30 / 90 / 365 days) wit
 totals, average and maximum, so the curve does not depend on how often you sync.
 Only days with a non-zero reading are stored.
 
-## Dashboard widget
+## Dashboard widgets
+
+Three widgets are included:
+
+| Widget | Shows |
+| --- | --- |
+| `history` | Daily kWh bars with an average line, the cost for the visible period, and a tap per day |
+| `temperature` | Daily return temperature, green below / red above the neutral value for that day's flow, with dashed expected and dotted average lines |
+| `now` | Compact tiles: return (with expected), flow (with cooling), latest day, your price (with bonus or fee), month to date, balance, last sync |
 
 The same history is available as a Homey **dashboard widget**
 (`widgets/history`), which bypasses the Insights limitation entirely: the widget

@@ -86,10 +86,10 @@ module.exports = {
     if (patch.plant != null) clean.plant = String(patch.plant).trim();
     if (patch.utility != null) clean.utility = String(patch.utility).trim();
     if (patch.mitidUserId != null) clean.mitidUserId = String(patch.mitidUserId).trim();
-    if (patch.syncHour != null) clean.syncHour = Math.min(23, Math.max(0, parseInt(patch.syncHour, 10) || 0));
-    if (patch.autoSync != null) clean.autoSync = !!patch.autoSync;
     if (patch.notifyOtp != null) clean.notifyOtp = !!patch.notifyOtp;
     if (patch.areaM2 != null) clean.areaM2 = Math.max(0, Number(patch.areaM2) || 0);
+    if (patch.staleDays != null) clean.staleDays = Math.min(60, Math.max(1, parseInt(patch.staleDays, 10) || 3));
+    if (patch.monthCostThreshold != null) clean.monthCostThreshold = Math.max(0, Number(patch.monthCostThreshold) || 0);
     if (patch.priceDkkPerKwh != null) clean.priceDkkPerKwh = Number(patch.priceDkkPerKwh) || 0;
     if (patch.bonusTemp != null) clean.bonusTemp = Number(patch.bonusTemp) || 0;
     if (patch.penaltyTemp != null) clean.penaltyTemp = Number(patch.penaltyTemp) || 0;

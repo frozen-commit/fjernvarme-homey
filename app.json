@@ -1,6 +1,6 @@
 {
   "id": "dk.fjernvarme",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "sdk": 3,
   "compatibility": ">=12.3.0",
   "name": {
@@ -360,6 +360,123 @@
             "example": "Login session expired"
           }
         ]
+      },
+      {
+        "id": "return_over_expected",
+        "title": {
+          "en": "Return temperature above expected",
+          "da": "Returtemperatur over forventet"
+        },
+        "tokens": [
+          {
+            "name": "actual",
+            "type": "number",
+            "title": {
+              "en": "Actual (°C)",
+              "da": "Faktisk (°C)"
+            },
+            "example": 35.2
+          },
+          {
+            "name": "expected",
+            "type": "number",
+            "title": {
+              "en": "Expected (°C)",
+              "da": "Forventet (°C)"
+            },
+            "example": 33
+          },
+          {
+            "name": "difference",
+            "type": "number",
+            "title": {
+              "en": "Above by (°C)",
+              "da": "Over med (°C)"
+            },
+            "example": 2.2
+          }
+        ]
+      },
+      {
+        "id": "sync_stale",
+        "title": {
+          "en": "No sync for too long",
+          "da": "Ingen sync i for mange dage"
+        },
+        "tokens": [
+          {
+            "name": "days",
+            "type": "number",
+            "title": {
+              "en": "Days since last sync",
+              "da": "Dage siden sidste sync"
+            },
+            "example": 4
+          },
+          {
+            "name": "last_sync",
+            "type": "string",
+            "title": {
+              "en": "Last sync",
+              "da": "Sidste sync"
+            },
+            "example": "24/11/2026"
+          }
+        ]
+      },
+      {
+        "id": "month_cost_threshold",
+        "title": {
+          "en": "Monthly cost crossed the limit",
+          "da": "Månedspris over grænsen"
+        },
+        "tokens": [
+          {
+            "name": "cost",
+            "type": "number",
+            "title": {
+              "en": "Cost (DKK)",
+              "da": "Pris (kr.)"
+            },
+            "example": 1660.5
+          },
+          {
+            "name": "threshold",
+            "type": "number",
+            "title": {
+              "en": "Limit (DKK)",
+              "da": "Grænse (kr.)"
+            },
+            "example": 1500
+          },
+          {
+            "name": "month",
+            "type": "string",
+            "title": {
+              "en": "Month",
+              "da": "Måned"
+            },
+            "example": "2026-11"
+          }
+        ]
+      },
+      {
+        "id": "otp_ready",
+        "title": {
+          "en": "MitID code is ready",
+          "da": "MitID-koden er klar"
+        },
+        "tokens": [
+          {
+            "name": "code",
+            "type": "string",
+            "title": {
+              "en": "Code",
+              "da": "Kode"
+            },
+            "example": "4834"
+          }
+        ]
       }
     ],
     "actions": [
@@ -368,6 +485,33 @@
         "title": {
           "en": "Sync now",
           "da": "Synk nu"
+        }
+      }
+    ],
+    "conditions": [
+      {
+        "id": "month_cost_over",
+        "title": {
+          "en": "Monthly cost is above",
+          "da": "Månedspris er over"
+        },
+        "args": [
+          {
+            "name": "threshold",
+            "type": "number",
+            "title": {
+              "en": "Amount (DKK)",
+              "da": "Beløb (kr.)"
+            },
+            "min": 1,
+            "max": 100000,
+            "step": 10,
+            "example": 1500
+          }
+        ],
+        "titleFormatted": {
+          "en": "Monthly cost is above [[threshold]] DKK",
+          "da": "Månedspris er over [[threshold]] kr."
         }
       }
     ]
@@ -400,6 +544,22 @@
       "settings": [],
       "api": {
         "temperatures": {
+          "method": "GET",
+          "path": "/"
+        }
+      }
+    },
+    "now": {
+      "id": "now",
+      "name": {
+        "en": "District heating now",
+        "da": "Fjernvarme nu"
+      },
+      "height": 200,
+      "transparent": false,
+      "settings": [],
+      "api": {
+        "current": {
           "method": "GET",
           "path": "/"
         }

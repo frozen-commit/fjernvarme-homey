@@ -211,11 +211,14 @@
       <div class="hint" style="margin-top:6px" data-i18n="price.emptyHint">Tomme felter betyder at værkets takst bruges.</div>
       <div class="row" style="margin-top:12px">
         <div><label for="areaM2" data-i18n="price.area">Boligareal (m²)</label><input id="areaM2" type="number" step="1" min="0" /></div>
+        <div><label for="staleDays" data-i18n="price.staleDays">Påmindelse efter (dage uden sync)</label><input id="staleDays" type="number" step="1" min="1" max="60" /></div>
+        <div><label for="monthCostThreshold" data-i18n="price.costThreshold">Varsel når månedspris over (kr., 0 = fra)</label><input id="monthCostThreshold" type="number" step="10" min="0" /></div>
       </div>
       <div class="switch" style="margin-top:12px">
         <input id="notifyOtp" type="checkbox" />
-        <label for="notifyOtp" style="margin:0;color:var(--fg)" data-i18n="price.notify">Send MitID-koden som push-notifikation</label>
+        <label for="notifyOtp" style="margin:0;color:var(--fg)" data-i18n="price.notify">Vis MitID-koden i Homeys notifikationsliste</label>
       </div>
+      <div class="hint" style="margin-top:6px" data-i18n="price.pushHint">Vil du have push på mobilen, så lav et flow: Når MitID-koden er klar, så send push-notifikation (Homeys eget kort) med koden.</div>
       <div class="row" style="margin-top:12px">
         <button id="btnSavePrices" class="btn primary" type="button" data-i18n="price.save">Gem</button>
       </div>
@@ -316,11 +319,14 @@
           'price.penalty': 'Gebyr over (°C)',
           'price.motivation': 'Motivation (øre/°C)',
           'price.area': 'Boligareal (m²)',
+          'price.staleDays': 'Påmindelse efter (dage uden sync)',
+          'price.costThreshold': 'Varsel når månedspris over (kr., 0 = fra)',
           'price.emptyHint': 'Tomme felter betyder at værkets takst bruges.',
           'unit.oere': '\u00f8re',
           'price.rebate': 'rabat {value} \u00f8re',
           'price.surcharge': 'gebyr {value} \u00f8re',
-          'price.notify': 'Send MitID-koden som push-notifikation',
+          'price.notify': 'Vis MitID-koden i Homeys notifikationsliste',
+          'price.pushHint': 'Vil du have push på mobilen, så lav et flow: Når MitID-koden er klar, så send push-notifikation (Homeys eget kort) med koden.',
           'price.save': 'Gem',
           'price.saved': 'Gemt',
           'price.tariff': 'Takst {year}: {price} \u00f8re/kWh',
@@ -403,11 +409,14 @@
           'price.penalty': 'Penalty above (°C)',
           'price.motivation': 'Incentive (oere/°C)',
           'price.area': 'Floor area (m²)',
+          'price.staleDays': 'Remind me after (days without sync)',
+          'price.costThreshold': 'Notify when monthly cost is above (DKK, 0 = off)',
           'price.emptyHint': 'Empty fields mean the utility tariff is used.',
           'unit.oere': 'oere',
           'price.rebate': 'discount {value} oere',
           'price.surcharge': 'surcharge {value} oere',
-          'price.notify': 'Send the MitID code as a push notification',
+          'price.notify': 'Show the MitID code in Homey\'s notification list',
+          'price.pushHint': 'For a phone push, build a flow: when the MitID code is ready, send a push notification (Homey\'s own card) with the code.',
           'price.save': 'Save',
           'price.saved': 'Saved',
           'price.tariff': 'Tariff {year}: {price} oere/kWh',
@@ -594,6 +603,8 @@
           $('motivation').value = c.motivationPctPerK ? c.motivationPctPerK : '';
           $('notifyOtp').checked = c.notifyOtp !== false;
           $('areaM2').value = c.areaM2 ? c.areaM2 : '';
+          $('staleDays').value = c.staleDays || 3;
+          $('monthCostThreshold').value = c.monthCostThreshold ? c.monthCostThreshold : '';
 
           const st = state.status || {};
           badge(st.state);
@@ -764,6 +775,8 @@
             motivationPctPerK: $('motivation').value || 0,
             notifyOtp: $('notifyOtp').checked,
             areaM2: $('areaM2').value ? Number($('areaM2').value) : 0,
+            staleDays: $('staleDays').value ? Number($('staleDays').value) : 3,
+            monthCostThreshold: $('monthCostThreshold').value ? Number($('monthCostThreshold').value) : 0,
           });
           showMessage($('priceMsg'), t('price.saved'), 'ok');
           await load();

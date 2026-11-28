@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "District heating now",
+    "da": "Fjernvarme nu"
+  },
+  "height": 200,
+  "transparent": false,
+  "api": {
+    "current": {
+      "method": "GET",
+      "path": "/"
+    }
+  }
+}
