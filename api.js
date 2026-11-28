@@ -51,6 +51,8 @@ module.exports = {
         portalUrl: u.portalUrl,
         loginType: u.login ? u.login.loginType : null,
         utilityCode: u.login ? u.login.utilityCode : null,
+        priceDkkPerKwh: u.tariff ? u.tariff.priceDkkPerKwh : null,
+        tariffYear: u.tariff ? u.tariff.year : null,
         supported: !!u.login,
       })),
     };

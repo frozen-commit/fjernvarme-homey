@@ -291,7 +291,10 @@
         const u = utilityList.find((x) => x.id === $('utilitySelect').value);
         if (!u) { $('utilityHint').textContent = ''; return; }
         const kind = u.loginType === 'plugin' ? 'KMD plugin-klient' : 'Min Forsyning 2';
-        $('utilityHint').textContent = u.portalUrl + ' · ' + kind + (u.utilityCode ? ' · kode ' + u.utilityCode : '');
+        const price = u.priceDkkPerKwh ? ' · takst ' + String(u.priceDkkPerKwh).replace('.', ',') + ' kr./kWh (' + u.tariffYear + ')' : '';
+        $('utilityHint').textContent = u.portalUrl + ' · ' + kind + (u.utilityCode ? ' · kode ' + u.utilityCode : '') + price;
+        const priceInput = $('price');
+        if (priceInput && u.priceDkkPerKwh) priceInput.placeholder = String(u.priceDkkPerKwh).replace('.', ',');
       }
 
       function render() {

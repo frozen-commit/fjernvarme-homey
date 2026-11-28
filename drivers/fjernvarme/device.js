@@ -47,6 +47,11 @@ module.exports = class FjernvarmeDevice extends Homey.Device {
     // integration. The utility's drinking-water meter is kept in the snapshot.
     const circulation = snapshot.circulation || {};
     await set('meter_water', round(circulation.m3Year != null ? circulation.m3Year : water.m3Year, 3));
+    const econ = snapshot.economy || {};
+    await set('fjernvarme_price', round(econ.priceDkkPerKwh, 4));
+    await set('fjernvarme_cost_day', round(econ.costDay, 2));
+    await set('fjernvarme_cost_month', round(econ.costMonth, 2));
+    await set('fjernvarme_motivation', econ.motivationDkkPerKwh == null ? null : econ.motivationDkkPerKwh);
     await set('fjernvarme_balance', round(snapshot.balance && (snapshot.balance.Balance ?? snapshot.balance.balance), 2));
     await set('fjernvarme_last_sync', snapshot.fetchedAt);
     await set('fjernvarme_status', this.homey.app.status && this.homey.app.status.state ? this.homey.app.status.state : 'ok');

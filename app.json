@@ -1,6 +1,6 @@
 {
   "id": "dk.fjernvarme",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "sdk": 3,
   "compatibility": ">=12.0.0",
   "name": "Fjernvarme DK",
@@ -85,7 +85,11 @@
         "fjernvarme_cooling",
         "fjernvarme_balance",
         "fjernvarme_last_sync",
-        "fjernvarme_status"
+        "fjernvarme_status",
+        "fjernvarme_price",
+        "fjernvarme_cost_day",
+        "fjernvarme_cost_month",
+        "fjernvarme_motivation"
       ],
       "pair": [
         {
@@ -200,6 +204,51 @@
       "getable": true,
       "setable": false,
       "uiComponent": "sensor"
+    },
+    "fjernvarme_price": {
+      "type": "number",
+      "title": "Heat price (DKK/kWh)",
+      "units": "DKK",
+      "decimals": 4,
+      "min": 0,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false
+    },
+    "fjernvarme_cost_day": {
+      "type": "number",
+      "title": "Cost latest day",
+      "units": "DKK",
+      "decimals": 2,
+      "min": 0,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "chartType": "line"
+    },
+    "fjernvarme_cost_month": {
+      "type": "number",
+      "title": "Cost month to date",
+      "units": "DKK",
+      "decimals": 2,
+      "min": 0,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "chartType": "line"
+    },
+    "fjernvarme_motivation": {
+      "type": "number",
+      "title": "Cooling bonus/penalty (DKK/kWh)",
+      "units": "DKK",
+      "decimals": 4,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false
     }
   },
   "flow": {
