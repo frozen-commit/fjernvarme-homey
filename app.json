@@ -1,6 +1,6 @@
 {
   "id": "dk.fjernvarme",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "sdk": 3,
   "compatibility": ">=12.0.0",
   "name": "Fjernvarme DK",
@@ -76,7 +76,16 @@
       "class": "sensor",
       "capabilities": [
         "measure_temperature",
-        "meter_water"
+        "meter_water",
+        "fjernvarme_kwh_day",
+        "fjernvarme_kwh_month",
+        "fjernvarme_kwh_year",
+        "fjernvarme_forward_temp",
+        "fjernvarme_expected_return_temp",
+        "fjernvarme_cooling",
+        "fjernvarme_balance",
+        "fjernvarme_last_sync",
+        "fjernvarme_status"
       ],
       "pair": [
         {
