@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Consumption history",
+    "da": "Forbrugshistorik"
+  },
+  "height": 300,
+  "transparent": false,
+  "api": {
+    "history": {
+      "method": "GET",
+      "path": "/"
+    }
+  }
+}

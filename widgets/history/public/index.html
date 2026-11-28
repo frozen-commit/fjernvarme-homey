@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Forbrugshistorik</title>
+    <script type="text/javascript" src="/homey.js" data-origin="widget"></script>
+  </head>
+  <body class="homey-widget">
+    <div class="head">
+      <div class="stats homey-text-small-light" id="stats">Henter…</div>
+      <div class="ranges">
+        <button class="range" type="button" data-days="30">30</button>
+        <button class="range" type="button" data-days="90">90</button>
+        <button class="range" type="button" data-days="365">365</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <svg id="chart" preserveAspectRatio="none" role="img" aria-label="kWh pr. dag"></svg>
+    </div>
+    <div class="foot homey-text-small-light" id="foot"></div>
+
+    <style>
+      body.homey-widget {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--homey-su-1, 4px);
+        color: var(--homey-text-color, inherit);
+        font-family: inherit;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--homey-su-2, 8px);
+      }
+      .stats { flex: 1 1 auto; }
+      .ranges { display: flex; gap: 4px; flex: 0 0 auto; }
+      .range {
+        appearance: none;
+        border: none;
+        border-radius: 999px;
+        padding: 3px 9px;
+        font: inherit;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        color: inherit;
+        background: color-mix(in srgb, currentColor 12%, transparent);
+        opacity: 0.65;
+      }
+      .range.active { opacity: 1; background: var(--homey-color-blue, var(--accent, #0f766e)); color: #fff; }
+      .chart-wrap { flex: 1 1 auto; min-height: 120px; }
+      #chart { width: 100%; height: 100%; display: block; overflow: visible; }
+      #chart rect { fill: var(--homey-color-blue, var(--accent, #0f766e)); }
+      .foot { opacity: 0.8; }
+      .empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        text-align: center;
+      }
+    </style>
+
+    <script>
+      let all = [];
+      let days = 90;
+      let HomeyApi = null;
+
+      function onHomeyReady(Homey) {
+        HomeyApi = Homey;
+        Homey.ready();
+
+        for (const button of document.querySelectorAll('.range')) {
+          button.addEventListener('click', () => {
+            days = Number(button.getAttribute('data-days')) || 90;
+            mark();
+            draw();
+          });
+        }
+        mark();
+        load();
+        setInterval(load, 5 * 60 * 1000);
+      }
+
+      function mark() {
+        for (const button of document.querySelectorAll('.range')) {
+          button.classList.toggle('active', Number(button.getAttribute('data-days')) === days);
+        }
+      }
+
+      function fmt(value, decimals) {
+        const number = Number(value);
+        if (!Number.isFinite(number)) return '–';
+        return number.toLocaleString('da-DK', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+        });
+      }
+
+      async function load() {
+        try {
+          const data = await HomeyApi.api('GET', '/', {});
+          all = (data && data.history) || [];
+          draw(data);
+        } catch (err) {
+          document.getElementById('stats').textContent = 'Kunne ikke hente data';
+          document.getElementById('foot').textContent = String(err && err.message ? err.message : err);
+        }
+      }
+
+      function draw(data) {
+        const svg = document.getElementById('chart');
+        const cutoff = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
+        let points = all.filter((point) => point && point.date && point.date >= cutoff);
+        if (!points.length) points = all.slice(-days);
+
+        if (!points.length) {
+          svg.innerHTML = '';
+          document.getElementById('stats').textContent = '';
+          document.getElementById('foot').textContent = 'Ingen historik endnu. Kør en sync i appen.';
+          return;
+        }
+
+        const width = svg.clientWidth || 300;
+        const height = svg.clientHeight || 150;
+        const pad = 2;
+        const max = points.reduce((best, point) => Math.max(best, Number(point.kwh) || 0), 1);
+        const slot = (width - pad * 2) / points.length;
+        const barWidth = Math.max(slot - 0.8, 0.7);
+        let markup = '';
+        points.forEach((point, index) => {
+          const value = Number(point.kwh) || 0;
+          const barHeight = Math.max((value / max) * (height - pad * 2), 0.8);
+          const x = pad + index * slot;
+          const y = height - pad - barHeight;
+          markup +=
+            '<g><title>' + point.date + ': ' + fmt(value, 1) + ' kWh</title>' +
+            '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) +
+            '" height="' + barHeight.toFixed(1) + '" rx="1"></rect></g>';
+        });
+        svg.innerHTML = markup;
+
+        const total = points.reduce((sum, point) => sum + (Number(point.kwh) || 0), 0);
+        document.getElementById('stats').textContent =
+          points.length + ' dage · ' + fmt(total, 0) + ' kWh · gns. ' + fmt(total / points.length, 1) + ' kWh';
+        document.getElementById('foot').textContent =
+          points[0].date + ' – ' + points[points.length - 1].date + ' · maks ' + fmt(max, 0) + ' kWh' +
+          (data && data.fetchedAt ? ' · hentet ' + new Date(data.fetchedAt).toLocaleDateString('da-DK') : '');
+      }
+
+      window.addEventListener('resize', () => draw({}));
+    </script>
+  </body>
+</html>

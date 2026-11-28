@@ -304,6 +304,7 @@
           'price.band': 'neutralt retur {min}-{max} °C',
           'history.title': 'Forbrugshistorik',
           'history.force': 'Hent hele historikken igen',
+          'history.starting': 'Starter MitID…',
           'history.forceStarted': 'Åbn MitID-appen og godkend, så hentes hele historikken.',
           'history.empty': 'Ingen historik endnu. Kør en sync, så hentes den fra KMD.',
           'history.days': '{n} dage',
@@ -379,6 +380,7 @@
           'price.band': 'neutral return {min}-{max} °C',
           'history.title': 'Consumption history',
           'history.force': 'Fetch the full history again',
+          'history.starting': 'Starting MitID…',
           'history.forceStarted': 'Open the MitID app and approve, then the full history is fetched.',
           'history.empty': 'No history yet. Run a sync and it is fetched from KMD.',
           'history.days': '{n} days',
@@ -758,12 +760,15 @@
         if (histDefault) histDefault.classList.add('primary');
 
         $('btnForceFull').addEventListener('click', async () => {
-          showMessage($('histMsg'), t('history.starting') || '');
+          showMessage($('histMsg'), t('login.starting'));
           const res = await post('/loginStart', { full: true });
           if (!res.ok) { showMessage($('histMsg'), t('login.error') + res.error, 'error'); return; }
           showMessage($('histMsg'), t('history.forceStarted'), 'ok');
           setChallenge('wait');
           startPolling();
+          // The force button lives below the MitID card, so bring the code / QR
+          // into view instead of leaving the user to hunt for it further up.
+          $('challenge').scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
 
         const initial = (state.config && state.config.uiLang) || 'da';
