@@ -80,6 +80,50 @@ check('settings/index.html: /homey.js + onHomeyReady', () => {
   if (!html.includes('Homey.ready()')) throw new Error('kalder ikke Homey.ready()');
 });
 
+check('lib/sync: neutralReturnTemp følger fremløbskurven', () => {
+  const { neutralReturnTemp } = require(path.join(root, 'lib/sync'));
+  const { byId } = require(path.join(root, 'lib/utilities'));
+  const tariff = byId('struer-energi').tariff;
+  if (!Array.isArray(tariff.neutralCurve)) throw new Error('Struer-taksten mangler neutralCurve');
+  const cases = [
+    [60, 34],
+    [62.8, 33],
+    [68, 31],
+    [80, 31],
+  ];
+  for (const [flow, expected] of cases) {
+    const got = neutralReturnTemp(tariff, flow);
+    if (got !== expected) throw new Error(`fremløb ${flow} gav ${got}, forventede ${expected}`);
+  }
+  if (neutralReturnTemp(null, 60) !== null) throw new Error('uden takst skal give null');
+  if (neutralReturnTemp({ bonusTemp: 33, penaltyTemp: 35 }, 60) !== 34) {
+    throw new Error('fallback til midten af båndet virker ikke');
+  }
+});
+
+check('lib/history: merge og vindue', () => {
+  const { mergeDaily, historyWindow } = require(path.join(root, 'lib/history'));
+  const merged = mergeDaily(
+    [{ date: '2026-11-20', kwh: 10 }, { date: '2026-11-21', kwh: 11 }],
+    [{ date: '2026-11-21', kwh: 12 }, { date: '2026-11-22', kwh: 13 }],
+  );
+  if (merged.length !== 3) throw new Error(`merge gav ${merged.length} punkter`);
+  if (merged[1].kwh !== 12) throw new Error('ny værdi vandt ikke');
+  const full = historyWindow({ lastFetchedAt: null, dataSince: '2026-10' });
+  if (full.toISOString().slice(0, 7) !== '2026-10') throw new Error('fuld hentning starter ikke ved dataSince');
+  const inc = historyWindow({ lastFetchedAt: '2026-11-28T10:00:00Z', dataSince: '2026-10' });
+  if (inc.toISOString().slice(0, 10) !== '2026-11-24') throw new Error(`inkrementel overlap forkert: ${inc.toISOString()}`);
+});
+
+check('lib/sync: rundings-helper er hoisted (bruges før økonomi-afsnittet)', () => {
+  const source = fs.readFileSync(path.join(root, 'lib/sync.js'), 'utf8');
+  if (!/function roundValue\(/.test(source)) throw new Error('roundValue mangler som funktionsdeklaration');
+  const historyBlock = source.indexOf('kwh: roundValue(');
+  const constAlias = source.indexOf('const round = roundValue;');
+  if (historyBlock === -1) throw new Error('history-blokken bruger ikke roundValue');
+  if (constAlias !== -1 && historyBlock > constAlias) throw new Error('history-blokken ligger efter const-aliaset');
+});
+
 if (failures.length) {
   console.error(`\n${failures.length} fejl`);
   process.exit(1);
