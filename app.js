@@ -32,7 +32,8 @@ module.exports = class FjernvarmeApp extends Homey.App {
     this.status = this.homey.settings.get('status') || { state: 'idle', message: '' };
     // A stale auth_required/error from an earlier attempt must not hide the fact
     // that we already have data; report it as ok with the data's timestamp.
-    if (this.snapshot && this.snapshot.fetchedAt && ['auth_required', 'error'].includes(this.status.state)) {
+    const staleStates = ['auth_required', 'error', 'awaiting_mitid', 'syncing'];
+    if (this.snapshot && this.snapshot.fetchedAt && staleStates.includes(this.status.state) && !this._login) {
       this.status = { state: 'ok', message: 'Data fra ' + this.snapshot.fetchedAt, at: this.snapshot.fetchedAt };
       this.homey.settings.set('status', this.status);
     }
