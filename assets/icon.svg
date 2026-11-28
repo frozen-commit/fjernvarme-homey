@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#115E59"/>
+      <stop offset="100%" stop-color="#06302F"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="1000" rx="220" fill="url(#bg)"/>
+  <ellipse cx="500" cy="560" rx="340" ry="330" fill="#2DD4BF" opacity="0.12"/>
+
+  <!-- heat waves -->
+  <g stroke="#D6FFF8" stroke-linecap="round" fill="none">
+    <path d="M392 448 A108 76 0 0 1 608 448" stroke-width="30"/>
+    <path d="M362 333 A138 76 0 0 1 638 333" stroke-width="30"/>
+    <path d="M332 218 A168 76 0 0 1 668 218" stroke-width="30"/>
+  </g>
+
+  <!-- radiator -->
+  <rect x="212" y="524" width="576" height="330" rx="62" fill="#FFFFFF"/>
+  <g fill="#0B5450">
+    <rect x="264" y="577" width="106" height="225" rx="44"/>
+    <rect x="394" y="577" width="106" height="225" rx="44"/>
+    <rect x="524" y="577" width="106" height="225" rx="44"/>
+    <rect x="654" y="577" width="83" height="225" rx="40"/>
+  </g>
+
+  <!-- pipe stubs -->
+  <g fill="#2DD4BF">
+    <rect x="330" y="854" width="78" height="72" rx="26"/>
+    <rect x="592" y="854" width="78" height="72" rx="26"/>
+  </g>
+</svg>

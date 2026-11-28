@@ -1,0 +1,117 @@
+# Fjernvarme DK for Homey
+
+Homey Pro app that brings Danish district heating ("fjernvarme") consumption into
+Homey as sensors and flow cards. Data comes from the utility's own self-service
+portal through KMD's Easy Energy / Min Forsyning 2 platform.
+
+> Unofficial community app. Not affiliated with KMD, the utility companies or
+> Athom. Use at your own risk.
+
+## What you get
+
+| Capability | Meaning |
+| --- | --- |
+| `fjernvarme_kwh_day` | Consumption for the latest complete day (kWh) |
+| `fjernvarme_kwh_month` | Month to date (kWh) |
+| `fjernvarme_kwh_year` | Year to date (kWh) |
+| `measure_temperature` | Return temperature (°C, from KMD cooling data) |
+| `fjernvarme_forward_temp` | Flow/supply temperature (°C) |
+| `fjernvarme_cooling` | Flow − return (°C) |
+| `fjernvarme_balance` | Balance on the account (DKK) |
+| `meter_water` | Circulating water year to date (m³) |
+
+Flow cards: **Sync now** (action), **Data was synced** and **Sync failed**
+(triggers).
+
+## How login works (important)
+
+KMD's identity provider only issues an access token after a real interactive
+login:
+
+* the e-mail/password form is protected by Google reCAPTCHA v3, so a headless
+  client cannot use it;
+* there is no refresh token, and an existing browser session is not reused
+  (`/oidc/authorize` always asks again).
+
+The app therefore performs a **MitID login per sync**, exactly like the Home
+Assistant integration it is modelled on. You enter your MitID Bruger-ID once, the
+app shows the 4-digit code (or the animated QR) and you approve in the MitID app.
+The 4-digit code is also sent as a push notification, so a sync can be started
+from a flow.
+
+## Supported utilities
+
+17 KMD-based utilities are preconfigured by name (Kredsløb, Energi Ikast, Struer
+Energi, Frederikshavn, Vestforsyning, BEOF, Kalundborg, Albertslund, Silkeborg,
+Brønderslev, Lolland, Halsnæs, Kerteminde, Nyborg, ...). Two login mechanisms are
+used, and the app picks the right one per utility:
+
+* **Min Forsyning 2** – shared OIDC client, tenant selected by `plant`/`utility`
+* **Easy Energy plugin** – per-utility OIDC client (`OIDCClientId` /
+  `OIDCRedirectUri` from the utility's plugin bundle)
+
+For utilities that are not in the list, the app tries to discover the parameters
+from the portal (`lib/discovery.js`) and otherwise accepts a manual
+`plant`/`utility` override.
+
+Only Struer Energi has been verified against live data by the author so far.
+
+## Install (development)
+
+Homey CLI requires Node.js 24+ and, for `homey app install`, a computer on the
+same network as the Homey.
+
+```bash
+npm i -g homey
+homey login
+homey select --name <your Homey>
+git clone <this repo>
+cd homey-fjernvarme
+homey app install
+```
+
+Then in the Homey app: **Devices → Add → Fjernvarme DK**, and
+**More → Apps → Fjernvarme DK → Settings** to pick your utility and start a
+MitID login.
+
+## Development
+
+```bash
+node tools/mitid-probe.js 12345678        # walks the whole MitID chain up to identify
+node tools/login-cli.js <bruger-id>       # real login, prints the 4-digit code
+node tools/login-cli.js <bruger-id> --sync   # + runs the exact sync the app uses
+python3 tools/gen_utilities.py            # regenerate lib/utilities.js from the HA list
+python3 tools/make_icons.py               # regenerate icons
+python3 tools/release.py 0.3.3            # bump version + build ../fjernvarme-homey.zip
+homey app validate
+```
+
+Layout:
+
+```
+app.js                  app lifecycle, MitID login orchestration, flow cards
+api.js                  endpoints used by settings/index.html
+lib/auth.js             OIDC PKCE, token exchange, silent re-authorize attempt
+lib/nemlogin.js         NemLog-in + KMD identity + MitID orchestration
+lib/mitid/              MitID SRP + app authenticator (vendored)
+lib/discovery.js        find client_id/redirect/plant+utility from a portal URL
+lib/kmd.js              KMD plugin API client
+lib/sync.js             normalises API responses into a snapshot
+lib/utilities.js        the utility list with login parameters
+lib/qr.js               MitID animated QR -> SVG data URIs
+settings/index.html     custom app settings view
+drivers/fjernvarme/     the device
+tools/                  developer scripts (login CLI, cookie helpers, icon/release)
+```
+
+## Credits
+
+See [NOTICE](NOTICE). Protocol work and the utility list come from
+[DKAnord/fjernvarme-dk-ha](https://github.com/DKAnord/fjernvarme-dk-ha) (MIT);
+the MitID client is vendored from
+[@saturate/mitid](https://www.npmjs.com/package/@saturate/mitid) (MIT, a port of
+[Hundter/MitID-BrowserClient](https://github.com/Hundter/MitID-BrowserClient)).
+
+## License
+
+MIT

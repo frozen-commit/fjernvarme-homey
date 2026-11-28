@@ -1,0 +1,51 @@
+'use strict';
+
+const Homey = require('homey');
+
+const round = (value, decimals) => {
+  if (value == null || !Number.isFinite(Number(value))) return null;
+  const factor = 10 ** decimals;
+  return Math.round(Number(value) * factor) / factor;
+};
+
+module.exports = class FjernvarmeDevice extends Homey.Device {
+  async onInit() {
+    this.log('Fjernvarme device initialised');
+    if (this.homey.app.snapshot) {
+      await this.applySnapshot(this.homey.app.snapshot).catch((err) => this.error('applySnapshot', err));
+    }
+  }
+
+  async onDeleted() {
+    this.log('Fjernvarme device deleted');
+  }
+
+  /** Push a normalised snapshot into device capabilities. */
+  async applySnapshot(snapshot) {
+    if (!snapshot) return;
+    const set = async (capability, value) => {
+      if (value == null) return;
+      try {
+        await this.setCapabilityValue(capability, value);
+      } catch (err) {
+        this.error(`setCapabilityValue(${capability}) failed`, err);
+      }
+    };
+
+    const heat = snapshot.heat || {};
+    const temps = snapshot.temps || {};
+    const water = snapshot.water || {};
+
+    await set('fjernvarme_kwh_day', round(heat.kwhLastDay, 2));
+    await set('fjernvarme_kwh_month', round(heat.kwhMonth, 1));
+    await set('fjernvarme_kwh_year', round(heat.kwhYear, 1));
+    await set('measure_temperature', round(temps.returnTemp, 1));
+    await set('fjernvarme_forward_temp', round(temps.forwardTemp, 1));
+    await set('fjernvarme_expected_return_temp', round(temps.expectedReturnTemp, 1));
+    await set('fjernvarme_cooling', round(temps.cooling, 1));
+    await set('meter_water', round(water.m3Year, 3));
+    await set('fjernvarme_balance', round(snapshot.balance && (snapshot.balance.Balance ?? snapshot.balance.balance), 2));
+    await set('fjernvarme_last_sync', snapshot.fetchedAt);
+    await set('fjernvarme_status', this.homey.app.status && this.homey.app.status.state ? this.homey.app.status.state : 'ok');
+  }
+};

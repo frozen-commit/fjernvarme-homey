@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fjernvarme</title>
+    <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
+    <script type="text/javascript">
+      // Homey calls onHomeyReady() once /homey.js has loaded. The view stays
+      // hidden until Homey.ready() is called.
+      window.__homey = null;
+
+      function homeyApi(method, path, body) {
+        const H = window.__homey;
+        return new Promise((resolve, reject) => {
+          let settled = false;
+          const done = (err, result) => {
+            if (settled) return;
+            settled = true;
+            if (err) reject(err instanceof Error ? err : new Error((err && err.message) || String(err)));
+            else resolve(result);
+          };
+          try {
+            const maybe = H.api(method, path, body == null ? null : body, done);
+            if (maybe && typeof maybe.then === 'function') maybe.then((r) => done(null, r), done);
+          } catch (e) {
+            done(e);
+          }
+        });
+      }
+
+      function onHomeyReady(Homey) {
+        window.__homey = Homey;
+        const start = () => {
+          try { Homey.ready(); } catch (e) { /* already ready */ }
+          if (typeof window.initSettings === 'function') window.initSettings();
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+        else start();
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #f4f5f7; --card: #ffffff; --fg: #1c1f24; --muted: #6b7280;
+        --border: #e3e6ea; --accent: #0f766e; --accent-fg: #ffffff;
+        --danger: #b42318; --warn: #b54708; --ok: #067647; --field: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14171c; --card: #1c2027; --fg: #e8eaed; --muted: #9aa3ad;
+          --border: #2b313a; --accent: #2dd4bf; --accent-fg: #06201c;
+          --danger: #f97066; --warn: #fdb022; --ok: #47cd89; --field: #12151a;
+        }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 16px 14px 40px; background: var(--bg); color: var(--fg);
+        font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      h1 { font-size: 20px; margin: 0 0 2px; }
+      h2 { font-size: 14px; margin: 0 0 12px; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+      .sub { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+      .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+      .row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .row > * { flex: 1 1 150px; }
+      label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+      input[type="text"], input[type="number"], select, textarea {
+        width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+        background: var(--field); color: var(--fg); font: inherit;
+      }
+      textarea { min-height: 84px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+      .btn { appearance: none; border: 1px solid var(--border); background: transparent; color: var(--fg);
+        padding: 10px 14px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+      .btn.ghost { color: var(--muted); }
+      .btn:disabled { opacity: .5; cursor: default; }
+      .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--border); }
+      .badge.ok { color: var(--ok); border-color: var(--ok); }
+      .badge.error, .badge.auth_required { color: var(--danger); border-color: var(--danger); }
+      .badge.syncing, .badge.awaiting_mitid { color: var(--warn); border-color: var(--warn); }
+      .kv { display: grid; grid-template-columns: 128px 1fr; gap: 6px 12px; font-size: 14px; }
+      .kv dt { color: var(--muted); }
+      .kv dd { margin: 0; }
+      .hint { font-size: 13px; color: var(--muted); }
+      .msg { margin-top: 10px; font-size: 13px; white-space: pre-wrap; }
+      .msg.ok { color: var(--ok); }
+      .msg.error { color: var(--danger); }
+      code { background: var(--bg); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+      .otp { font-size: 44px; font-weight: 800; letter-spacing: .22em; text-align: center;
+        padding: 12px 0 4px; font-variant-numeric: tabular-nums; }
+      .otp-caption { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+      .qr-wrap { display: flex; justify-content: center; padding: 8px 0; }
+      .qr-wrap img { width: 220px; height: 220px; image-rendering: pixelated; border-radius: 8px; background: #fff; }
+      .switch { display: flex; align-items: center; gap: 10px; }
+      .switch input { width: auto; }
+      details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+      .hidden { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <h1>Fjernvarme</h1>
+    <div class="sub">KMD Min Forsyning 2 · Struer Energi</div>
+
+    <div class="card">
+      <h2>Status</h2>
+      <div class="kv">
+        <dt>Tilstand</dt><dd><span id="state" class="badge">–</span></dd>
+        <dt>Besked</dt><dd id="stateMessage" class="hint">–</dd>
+        <dt>Seneste sync</dt><dd id="lastSync">–</dd>
+      </div>
+      <div id="statusMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>MitID-login</h2>
+      <div class="hint">
+        KMD udsteder kun et token ved et rigtigt login, så hver sync kræver en godkendelse i MitID-appen.
+        Tryk start, godkend i appen, og data hentes automatisk.
+      </div>
+      <div style="margin-top:12px">
+        <label for="mitidUserId">MitID Bruger-ID</label>
+        <input id="mitidUserId" type="text" autocomplete="off" placeholder="Dit bruger-ID (ikke e-mail)" />
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnStart" class="btn primary" type="button">Start MitID-login</button>
+        <button id="btnCancel" class="btn ghost" type="button">Afbryd</button>
+      </div>
+
+      <div id="challenge" class="hidden" style="margin-top:14px">
+        <div id="otpBox" class="hidden">
+          <div class="otp-caption">Tast denne kode i MitID-appen</div>
+          <div id="otp" class="otp">----</div>
+        </div>
+        <div id="qrBox" class="hidden">
+          <div class="otp-caption">Scan koden med MitID-appen</div>
+          <div class="qr-wrap"><img id="qrImg" alt="MitID QR" /></div>
+        </div>
+        <div id="waitBox" class="otp-caption">Venter på MitID-appen…</div>
+      </div>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Data</h2>
+      <div id="dataSummary" class="kv">
+        <dt>Seneste døgn</dt><dd id="dDay">–</dd>
+        <dt>Denne måned</dt><dd id="dMonth">–</dd>
+        <dt>År til dato</dt><dd id="dYear">–</dd>
+        <dt>Returtemperatur</dt><dd id="dReturn">–</dd>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Forsyningsselskab</h2>
+      <div>
+        <label for="utilitySelect">Vælg dit fjernvarmeværk</label>
+        <select id="utilitySelect"></select>
+      </div>
+      <div id="utilityHint" class="hint" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnSaveUtility" class="btn primary" type="button">Gem værk</button>
+        <button id="btnSyncCookie" class="btn ghost" type="button">Synk med gemt session</button>
+      </div>
+      <details style="margin-top:12px">
+        <summary>Avanceret: manuel plant/utility</summary>
+        <div class="row" style="margin-top:10px">
+          <div><label for="plant">Plant</label><input id="plant" type="text" inputmode="numeric" /></div>
+          <div><label for="utility">Utility</label><input id="utility" type="text" inputmode="numeric" /></div>
+        </div>
+        <div class="hint" style="margin-top:6px">Kun hvis værket ikke står i listen. 460 og 0 er Struer.</div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnSaveManual" class="btn" type="button">Gem manuelt</button>
+        </div>
+      </details>
+      <div id="plantMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Priser og afkøling</h2>
+      <div class="row">
+        <div><label for="price">Varmepris (kr./kWh)</label><input id="price" type="number" step="0.0001" /></div>
+        <div><label for="bonusTemp">Bonus under (°C)</label><input id="bonusTemp" type="number" step="0.5" /></div>
+        <div><label for="penaltyTemp">Gebyr over (°C)</label><input id="penaltyTemp" type="number" step="0.5" /></div>
+        <div><label for="motivation">Motivation (%/°C)</label><input id="motivation" type="number" step="0.1" /></div>
+      </div>
+      <div class="switch" style="margin-top:12px">
+        <input id="notifyOtp" type="checkbox" />
+        <label for="notifyOtp" style="margin:0;color:var(--fg)">Send MitID-koden som push-notifikation</label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnSavePrices" class="btn primary" type="button">Gem</button>
+      </div>
+      <div id="priceMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Avanceret: gem en browser-session i stedet for MitID</summary>
+        <div class="hint" style="margin-top:10px">
+          Kun til fejlfinding. KMD udsteder normalt ikke tokens fra en eksisterende session.
+        </div>
+        <textarea id="cookies" placeholder=".AspNetCore.Identity.Application=..."></textarea>
+        <div class="row" style="margin-top:10px">
+          <button id="btnSession" class="btn" type="button">Gem session</button>
+          <button id="btnClear" class="btn ghost" type="button">Ryd session</button>
+          <button id="btnTest" class="btn ghost" type="button">Test session</button>
+        </div>
+        <div id="sessionMsg" class="msg"></div>
+      </details>
+    </div>
+
+    <script>
+      window.initSettings = function initSettings() {
+      const $ = (id) => document.getElementById(id);
+      let utilityList = [];
+      const state = { config: {}, status: {}, session: {}, login: {}, snapshot: null };
+      let pollTimer = null;
+      let qrTimer = null;
+      let qrFrames = [];
+      let qrIndex = 0;
+
+      function fmtDate(value) {
+        if (!value) return '–';
+        try { return new Date(value).toLocaleString('da-DK'); } catch { return String(value); }
+      }
+      function showMessage(el, text, kind) {
+        el.textContent = text || '';
+        el.className = 'msg' + (kind ? ' ' + kind : '');
+      }
+      function badge(value) {
+        const el = $('state');
+        const labels = { ok: 'OK', syncing: 'Arbejder', error: 'Fejl', auth_required: 'Login nødvendig', awaiting_mitid: 'Venter på MitID', idle: 'Klar' };
+        const v = value || 'idle';
+        el.textContent = labels[v] || v;
+        el.className = 'badge ' + v;
+      }
+
+      function setChallenge(kind, payload) {
+        $('challenge').classList.remove('hidden');
+        $('otpBox').classList.add('hidden');
+        $('qrBox').classList.add('hidden');
+        $('waitBox').classList.add('hidden');
+        if (kind === 'otp') {
+          $('otp').textContent = String(payload || '').replace(/(\d)(?=(\d{2})+$)/g, '$1 ').trim();
+          $('otpBox').classList.remove('hidden');
+        } else if (kind === 'qr') {
+          qrFrames = payload || [];
+          if (!qrFrames.length) { $('waitBox').classList.remove('hidden'); return; }
+          $('qrBox').classList.remove('hidden');
+          qrIndex = 0;
+          $('qrImg').src = qrFrames[0];
+          if (!qrTimer) {
+            qrTimer = setInterval(() => {
+              if (!qrFrames.length) return;
+              qrIndex = (qrIndex + 1) % qrFrames.length;
+              $('qrImg').src = qrFrames[qrIndex];
+            }, 1000);
+          }
+        } else {
+          $('waitBox').classList.remove('hidden');
+        }
+      }
+
+      function hideChallenge() {
+        $('challenge').classList.add('hidden');
+        if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+        qrFrames = [];
+      }
+
+      async function loadUtilities() {
+        try {
+          const data = await homeyApi('GET', '/utilities', null);
+          utilityList = data.utilities || [];
+          const sel = $('utilitySelect');
+          sel.innerHTML = '';
+          for (const u of utilityList) {
+            const opt = document.createElement('option');
+            opt.value = u.id;
+            opt.textContent = u.name + (u.city ? ' - ' + u.city : '') + (u.supported ? '' : ' (ikke verificeret)');
+            sel.appendChild(opt);
+          }
+          sel.value = (state.config && state.config.utilityId) || data.current || '';
+          showUtilityHint();
+        } catch (err) {
+          showMessage($('plantMsg'), 'Kunne ikke hente værklisten: ' + err.message, 'error');
+        }
+      }
+
+      function showUtilityHint() {
+        const u = utilityList.find((x) => x.id === $('utilitySelect').value);
+        if (!u) { $('utilityHint').textContent = ''; return; }
+        const kind = u.loginType === 'plugin' ? 'KMD plugin-klient' : 'Min Forsyning 2';
+        $('utilityHint').textContent = u.portalUrl + ' · ' + kind + (u.utilityCode ? ' · kode ' + u.utilityCode : '');
+      }
+
+      function render() {
+        const c = state.config || {};
+        if (!utilityList.length) loadUtilities();
+        $('plant').value = c.plant || '';
+        $('utility').value = c.utility || '';
+        $('mitidUserId').value = c.mitidUserId || '';
+        $('price').value = c.priceDkkPerKwh || 0;
+        $('bonusTemp').value = c.bonusTemp == null ? 30 : c.bonusTemp;
+        $('penaltyTemp').value = c.penaltyTemp == null ? 40 : c.penaltyTemp;
+        $('motivation').value = c.motivationPctPerK || 0;
+        $('notifyOtp').checked = c.notifyOtp !== false;
+
+        const st = state.status || {};
+        badge(st.state);
+        $('stateMessage').textContent = st.message || 'Ingen sync endnu';
+        $('lastSync').textContent = fmtDate(state.lastSyncAt);
+
+        const snap = state.snapshot;
+        if (snap && snap.heat) {
+          $('dDay').textContent = snap.heat.kwhLastDay == null ? '–' : snap.heat.kwhLastDay.toFixed(2) + ' kWh';
+          $('dMonth').textContent = snap.heat.kwhMonth == null ? '–' : snap.heat.kwhMonth.toFixed(1) + ' kWh';
+          $('dYear').textContent = snap.heat.kwhYear == null ? '–' : snap.heat.kwhYear.toFixed(1) + ' kWh';
+          const t = (snap.temps && snap.temps.returnTemp);
+          $('dReturn').textContent = t == null ? '–' : t.toFixed(1) + ' °C';
+        }
+
+        const login = state.login || {};
+        if (login.active) {
+          if (login.otp) setChallenge('otp', login.otp);
+          else if (login.qrSvgs) setChallenge('qr', login.qrSvgs);
+          else setChallenge('wait');
+          startPolling();
+        }
+      }
+
+      async function load() {
+        const data = await homeyApi('GET', '/state', null);
+        Object.assign(state, data);
+        render();
+      }
+
+      async function post(path, body) {
+        return homeyApi('POST', path, body || {});
+      }
+
+      async function startPolling() {
+        if (pollTimer) return;
+        pollTimer = setInterval(async () => {
+          try {
+            const data = await homeyApi('GET', '/state', null);
+            Object.assign(state, data);
+            const login = state.login || {};
+            if (login.otp) setChallenge('otp', login.otp);
+            else if (login.qrSvgs) setChallenge('qr', login.qrSvgs);
+            else if (login.active) setChallenge('wait');
+
+            const st = state.status || {};
+            badge(st.state);
+            $('stateMessage').textContent = st.message || '';
+            $('lastSync').textContent = fmtDate(state.lastSyncAt);
+
+            if (!login.active && st.state === 'ok') {
+              stopPolling();
+              hideChallenge();
+              showMessage($('loginMsg'), 'Data hentet.', 'ok');
+              render();
+            } else if (!login.active && st.state === 'error') {
+              stopPolling();
+              hideChallenge();
+              showMessage($('loginMsg'), 'Fejl: ' + (st.message || 'ukendt'), 'error');
+            } else {
+              showMessage($('loginMsg'), st.message || 'Venter på MitID-appen…');
+            }
+          } catch (err) {
+            showMessage($('loginMsg'), err.message || String(err), 'error');
+            stopPolling();
+          }
+        }, 2000);
+      }
+
+      function stopPolling() {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      }
+
+      $('btnStart').addEventListener('click', async () => {
+        await post('/saveConfig', { mitidUserId: $('mitidUserId').value });
+        showMessage($('loginMsg'), 'Starter MitID…');
+        const res = await post('/loginStart');
+        if (!res.ok) { showMessage($('loginMsg'), 'Fejl: ' + res.error, 'error'); return; }
+        setChallenge('wait');
+        showMessage($('loginMsg'), 'Åbn MitID-appen nu.');
+        startPolling();
+        await load();
+      });
+
+      $('btnCancel').addEventListener('click', async () => {
+        stopPolling();
+        hideChallenge();
+        await post('/loginCancel');
+        showMessage($('loginMsg'), 'Afbrudt');
+        await load();
+      });
+
+      $('btnSaveUtility').addEventListener('click', async () => {
+        const sel = $('utilitySelect');
+        await post('/saveConfig', { utilityId: sel.value });
+        showMessage($('plantMsg'), 'Gemt: ' + ((sel.selectedOptions[0] || {}).textContent || sel.value), 'ok');
+        await load();
+        await loadUtilities();
+      });
+
+      $('utilitySelect').addEventListener('change', showUtilityHint);
+
+      $('btnSaveManual').addEventListener('click', async () => {
+        await post('/saveConfig', { utilityId: '', plant: $('plant').value, utility: $('utility').value });
+        showMessage($('plantMsg'), 'Manuel plant/utility gemt', 'ok');
+        await load();
+      });
+
+      $('btnSavePrices').addEventListener('click', async () => {
+        await post('/saveConfig', {
+          priceDkkPerKwh: $('price').value,
+          bonusTemp: $('bonusTemp').value,
+          penaltyTemp: $('penaltyTemp').value,
+          motivationPctPerK: $('motivation').value,
+          notifyOtp: $('notifyOtp').checked,
+        });
+        showMessage($('priceMsg'), 'Gemt', 'ok');
+        await load();
+      });
+
+      $('btnSyncCookie').addEventListener('click', async () => {
+        showMessage($('plantMsg'), 'Synkroniserer…');
+        const res = await post('/sync');
+        showMessage($('plantMsg'), res.ok ? 'Synkroniseret' : 'Fejl: ' + res.error, res.ok ? 'ok' : 'error');
+        await load();
+      });
+
+      $('btnSession').addEventListener('click', async () => {
+        try {
+          const res = await post('/saveSession', { cookies: $('cookies').value });
+          showMessage($('sessionMsg'), 'Session gemt (' + res.saved + ' cookies)', 'ok');
+          $('cookies').value = '';
+          await load();
+        } catch (err) { showMessage($('sessionMsg'), err.message, 'error'); }
+      });
+
+      $('btnClear').addEventListener('click', async () => {
+        await post('/clearSession');
+        showMessage($('sessionMsg'), 'Session ryddet', 'ok');
+        await load();
+      });
+
+      $('btnTest').addEventListener('click', async () => {
+        showMessage($('sessionMsg'), 'Tester…');
+        const res = await post('/testSession');
+        showMessage($('sessionMsg'), res.ok ? 'Login OK, målere: ' + res.meterCount : 'Fejl: ' + res.error, res.ok ? 'ok' : 'error');
+      });
+
+      load().catch((err) => showMessage($('statusMsg'), 'Kunne ikke hente status: ' + err.message, 'error'));
+      };
+    </script>
+  </body>
+</html>

@@ -1,0 +1,190 @@
+{
+  "id": "dk.fjernvarme",
+  "version": "0.3.2",
+  "sdk": 3,
+  "compatibility": ">=12.0.0",
+  "name": "Fjernvarme DK",
+  "description": "Fjernvarme fra danske forsyningsselskaber (KMD Min Forsyning 2)",
+  "category": "energy",
+  "brandColor": "#0F766E",
+  "permissions": [],
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Fjernvarme DK"
+  },
+  "source": "https://github.com/DKAnord/fjernvarme-dk-ha",
+  "support": "https://github.com/DKAnord/fjernvarme-dk-ha/issues",
+  "drivers": [
+    {
+      "id": "fjernvarme",
+      "name": "Fjernvarme",
+      "images": {
+        "small": "/drivers/fjernvarme/assets/images/small.png",
+        "large": "/drivers/fjernvarme/assets/images/large.png",
+        "xlarge": "/drivers/fjernvarme/assets/images/xlarge.png"
+      },
+      "class": "sensor",
+      "capabilities": [
+        "measure_temperature",
+        "meter_water"
+      ],
+      "pair": [
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ]
+    }
+  ],
+  "capabilities": {
+    "fjernvarme_kwh_day": {
+      "type": "number",
+      "title": "Latest day (kWh)",
+      "units": "kWh",
+      "decimals": 2,
+      "min": 0,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "chartType": "line"
+    },
+    "fjernvarme_kwh_month": {
+      "type": "number",
+      "title": "This month (kWh)",
+      "units": "kWh",
+      "decimals": 1,
+      "min": 0,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "chartType": "line"
+    },
+    "fjernvarme_kwh_year": {
+      "type": "number",
+      "title": "Year to date (kWh)",
+      "units": "kWh",
+      "decimals": 1,
+      "min": 0,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "chartType": "line"
+    },
+    "fjernvarme_forward_temp": {
+      "type": "number",
+      "title": "Flow temperature",
+      "units": "°C",
+      "decimals": 1,
+      "min": -40,
+      "max": 150,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "chartType": "line"
+    },
+    "fjernvarme_expected_return_temp": {
+      "type": "number",
+      "title": "Expected return temperature",
+      "units": "°C",
+      "decimals": 1,
+      "min": 0,
+      "max": 100,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false
+    },
+    "fjernvarme_cooling": {
+      "type": "number",
+      "title": "Cooling",
+      "units": "°C",
+      "decimals": 1,
+      "min": 0,
+      "max": 100,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true,
+      "chartType": "line"
+    },
+    "fjernvarme_balance": {
+      "type": "number",
+      "title": "Balance",
+      "units": "DKK",
+      "decimals": 2,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": false
+    },
+    "fjernvarme_last_sync": {
+      "type": "string",
+      "title": "Last synced",
+      "getable": true,
+      "setable": false,
+      "uiComponent": null
+    },
+    "fjernvarme_status": {
+      "type": "string",
+      "title": "Sync status",
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor"
+    }
+  },
+  "flow": {
+    "triggers": [
+      {
+        "id": "sync_completed",
+        "title": "Data was synced",
+        "tokens": [
+          {
+            "name": "kwh_day",
+            "type": "number",
+            "title": "Latest day (kWh)",
+            "example": 12.4
+          },
+          {
+            "name": "return_temp",
+            "type": "number",
+            "title": "Return temperature (°C)",
+            "example": 34.2
+          }
+        ]
+      },
+      {
+        "id": "sync_failed",
+        "title": "Sync failed",
+        "tokens": [
+          {
+            "name": "error",
+            "type": "string",
+            "title": "Error",
+            "example": "Login session expired"
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "sync_now",
+        "title": "Sync now"
+      }
+    ]
+  }
+}

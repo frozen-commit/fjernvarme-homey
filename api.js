@@ -1,0 +1,185 @@
+'use strict';
+
+const { CookieJar } = require('./lib/http');
+const { AuthRequiredError } = require('./lib/auth');
+
+const IDENTITY_HOST = 'easy-energy-identity.kmd.dk';
+const PORTAL_HOST = 'minforsyning-2.kmd.dk';
+
+/**
+ * Parse a pasted cookie blob into name/value pairs.
+ * Accepts "a=1; b=2", one per line, or DevTools "Copy all" rows (tab separated).
+ */
+function parseCookieBlob(text) {
+  const out = {};
+  const raw = String(text || '').trim();
+  if (!raw) return out;
+  for (const chunk of raw.split(/[;\n\r]+/)) {
+    const line = chunk.trim();
+    if (!line) continue;
+    if (line.includes('\t')) {
+      const [name, value] = line.split('\t');
+      if (name && value != null && !/\s/.test(name)) out[name.trim()] = String(value).trim();
+      continue;
+    }
+    const eq = line.indexOf('=');
+    if (eq < 1) continue;
+    const name = line.slice(0, eq).trim();
+    if (name && !/\s/.test(name)) out[name] = line.slice(eq + 1).trim();
+  }
+  return out;
+}
+
+function summariseCookies(jar) {
+  const hosts = {};
+  for (const [host, cookies] of Object.entries(jar.hosts)) {
+    hosts[host] = { count: Object.keys(cookies).length, names: Object.keys(cookies).sort() };
+  }
+  return hosts;
+}
+
+module.exports = {
+  /** GET /utilities - the named KMD utility list for the picker */
+  async utilities({ homey }) {
+    const { UTILITIES } = require('./lib/utilities');
+    return {
+      current: homey.app.config.utilityId || '',
+      utilities: UTILITIES.map((u) => ({
+        id: u.id,
+        name: u.name,
+        city: u.city,
+        portalUrl: u.portalUrl,
+        loginType: u.login ? u.login.loginType : null,
+        utilityCode: u.login ? u.login.utilityCode : null,
+        supported: !!u.login,
+      })),
+    };
+  },
+
+  /** GET /state */
+  async state({ homey }) {
+    const app = homey.app;
+    const jar = app.getJar();
+    return {
+      config: app.config,
+      status: app.status,
+      lastSyncAt: homey.settings.get('lastSyncAt') || null,
+      session: { present: !jar.isEmpty(), hosts: summariseCookies(jar) },
+      login: app.loginState,
+      snapshot: app.snapshot,
+    };
+  },
+
+  /** POST /saveConfig */
+  async saveConfig({ homey, body }) {
+    const patch = body || {};
+    const clean = {};
+    if (patch.utilityId != null) clean.utilityId = String(patch.utilityId).trim();
+    if (patch.portalUrl != null) clean.portalUrl = String(patch.portalUrl).trim();
+    if (patch.plant != null) clean.plant = String(patch.plant).trim();
+    if (patch.utility != null) clean.utility = String(patch.utility).trim();
+    if (patch.mitidUserId != null) clean.mitidUserId = String(patch.mitidUserId).trim();
+    if (patch.syncHour != null) clean.syncHour = Math.min(23, Math.max(0, parseInt(patch.syncHour, 10) || 0));
+    if (patch.autoSync != null) clean.autoSync = !!patch.autoSync;
+    if (patch.notifyOtp != null) clean.notifyOtp = !!patch.notifyOtp;
+    if (patch.priceDkkPerKwh != null) clean.priceDkkPerKwh = Number(patch.priceDkkPerKwh) || 0;
+    if (patch.bonusTemp != null) clean.bonusTemp = Number(patch.bonusTemp) || 0;
+    if (patch.penaltyTemp != null) clean.penaltyTemp = Number(patch.penaltyTemp) || 0;
+    if (patch.motivationPctPerK != null) clean.motivationPctPerK = Number(patch.motivationPctPerK) || 0;
+    return homey.app.setConfig(clean);
+  },
+
+  /** POST /loginStart */
+  async loginStart({ homey }) {
+    try {
+      const state = await homey.app.startLogin();
+      return { ok: true, ...state };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  },
+
+  /** POST /loginPoll - read-only view of the background poller's state */
+  async loginPoll({ homey }) {
+    try {
+      return { ok: true, ...homey.app.loginState };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  },
+
+  /** POST /loginComplete */
+  async loginComplete({ homey }) {
+    try {
+      const snapshot = await homey.app.completeLoginAndSync();
+      return { ok: true, snapshot };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  },
+
+  /** POST /loginCancel */
+  async loginCancel({ homey }) {
+    return { ok: true, ...homey.app.cancelLogin() };
+  },
+
+  /** POST /sync (stored cookie session) */
+  async sync({ homey }) {
+    try {
+      const snapshot = await homey.app.syncNow({ reason: 'settings' });
+      return { ok: true, snapshot };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  },
+
+  /** POST /saveSession - optional fallback: paste identity cookies manually */
+  async saveSession({ homey, body }) {
+    const text = body && (body.cookies || body.cookie);
+    const host = (body && body.host) || IDENTITY_HOST;
+    const pairs = parseCookieBlob(text);
+    if (!Object.keys(pairs).length) throw new Error('Kunne ikke læse nogen cookies fra teksten');
+    const jar = new CookieJar(null);
+    const cookieString = Object.entries(pairs)
+      .map(([k, v]) => `${k}=${v}`)
+      .join('; ');
+    jar.importString(host, cookieString);
+    if (host === IDENTITY_HOST) jar.importString(PORTAL_HOST, cookieString);
+    homey.app.setJar(jar);
+    return { ok: true, saved: Object.keys(pairs).length, hosts: summariseCookies(jar) };
+  },
+
+  /** POST /clearSession */
+  async clearSession({ homey }) {
+    homey.app.setJar(new CookieJar(null));
+    return { ok: true };
+  },
+
+  /** POST /testSession */
+  async testSession({ homey }) {
+    const app = homey.app;
+    const jar = app.getJar();
+    if (jar.isEmpty()) return { ok: false, error: 'Ingen session gemt endnu' };
+    const { getAccessToken } = require('./lib/auth');
+    const { HttpClient } = require('./lib/http');
+    const { KmdClient } = require('./lib/kmd');
+    const { classifyMeter } = require('./lib/sync');
+    try {
+      const token = await getAccessToken({ jar, plant: app.config.plant, utility: app.config.utility });
+      const client = new KmdClient(new HttpClient({ jar }), token);
+      const meters = await client.getActiveMeters().catch(() => []);
+      app.setJar(jar);
+      return {
+        ok: true,
+        tokenLength: token.length,
+        meterCount: meters.length,
+        meterKinds: meters.map((m) => classifyMeter(m)),
+        units: meters.map((m) => (m.Units || []).map((u) => u && u.Name).filter(Boolean)),
+      };
+    } catch (err) {
+      return { ok: false, error: err.message, code: err instanceof AuthRequiredError ? 'AUTH_REQUIRED' : undefined };
+    }
+  },
+};
+
+module.exports.parseCookieBlob = parseCookieBlob;

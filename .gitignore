@@ -1,0 +1,15 @@
+node_modules/
+.homeybuild/
+.env
+*.log
+*.tgz
+*.zip
+*.bak
+
+# local-only, never publish
+README-DRIFT.md
+tools/athom_account.py
+tools/athom_token.py
+tools/devkit-hook.js
+tools/devkit-install.js
+tools/make_icons_v1.py.bak
