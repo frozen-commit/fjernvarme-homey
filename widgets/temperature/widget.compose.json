@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Return temperature",
+    "da": "Returtemperatur"
+  },
+  "height": 300,
+  "transparent": false,
+  "api": {
+    "temperatures": {
+      "method": "GET",
+      "path": "/"
+    }
+  }
+}

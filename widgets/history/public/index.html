@@ -51,7 +51,7 @@
         opacity: 0.65;
       }
       .range.active { opacity: 1; background: var(--homey-color-blue, var(--accent, #0f766e)); color: #fff; }
-      .chart-wrap { flex: 1 1 auto; min-height: 120px; }
+      .chart-wrap { flex: 1 1 auto; min-height: 90px; }
       #chart { width: 100%; height: 100%; display: block; overflow: visible; }
       #chart rect { fill: var(--homey-color-blue, var(--accent, #0f766e)); }
       #chart .bar { opacity: 0.85; cursor: pointer; }
@@ -72,6 +72,7 @@
       // 'mtd' = this month, 'ytd' = this year, 'all' = everything KMD has.
       let range = 'all';
       let baseCaption = '';
+      let baseStats = '';
       let pricePerKwh = null; // what the household pays per kWh, bonus included
       let HomeyApi = null;
 
@@ -187,9 +188,10 @@
 
         const label = range === 'mtd' ? 'Denne måned · ' : range === 'ytd' ? 'År til dato · ' : '';
         const cost = pricePerKwh ? total * pricePerKwh : null;
-        document.getElementById('stats').textContent =
+        baseStats =
           label + points.length + ' dage · ' + fmt(total, 0) + ' kWh · gns. ' + fmt(total / points.length, 1) + ' kWh' +
           (cost != null ? ' · ca. ' + fmt(cost, 0) + ' kr.' : '');
+        document.getElementById('stats').textContent = baseStats;
         const fetched = data && data.fetchedAt ? new Date(data.fetchedAt) : null;
         const fetchedText = fetched
           ? String(fetched.getDate()).padStart(2, '0') + '/' + String(fetched.getMonth() + 1).padStart(2, '0') + '/' + fetched.getFullYear()
@@ -208,15 +210,19 @@
             for (const other of svg.querySelectorAll('.bar')) other.classList.remove('selected');
             svg.classList.toggle('has-selection', !wasSelected);
             if (wasSelected) {
+              document.getElementById('stats').textContent = baseStats;
               document.getElementById('foot').textContent = baseCaption;
               return;
             }
             rect.classList.add('selected');
             const dayKwh = Number(rect.getAttribute('data-kwh')) || 0;
             const dayCost = pricePerKwh ? dayKwh * pricePerKwh : null;
-            document.getElementById('foot').textContent =
-              fmtDay(rect.getAttribute('data-date')) + ': ' + fmt(dayKwh, 1) + ' kWh' +
+            // The chosen day goes in the top line: the footer is easy to clip in
+            // a small dashboard widget.
+            document.getElementById('stats').textContent =
+              fmtDay(rect.getAttribute('data-date')) + ' · ' + fmt(dayKwh, 1) + ' kWh' +
               (dayCost != null ? ' · ca. ' + fmt(dayCost, 2) + ' kr.' : '');
+            document.getElementById('foot').textContent = 'Tryk igen for at se perioden';
           });
         }
       }

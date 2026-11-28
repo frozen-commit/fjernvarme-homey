@@ -1,6 +1,6 @@
 {
   "id": "dk.fjernvarme",
-  "version": "0.7.5",
+  "version": "0.8.0",
   "sdk": 3,
   "compatibility": ">=12.3.0",
   "name": {
@@ -384,6 +384,22 @@
       "settings": [],
       "api": {
         "history": {
+          "method": "GET",
+          "path": "/"
+        }
+      }
+    },
+    "temperature": {
+      "id": "temperature",
+      "name": {
+        "en": "Return temperature",
+        "da": "Returtemperatur"
+      },
+      "height": 300,
+      "transparent": false,
+      "settings": [],
+      "api": {
+        "temperatures": {
           "method": "GET",
           "path": "/"
         }

@@ -67,6 +67,15 @@ calls its own API and draws the bars itself.
   variables (`.homey-widget`, `--homey-su-*`, `--homey-color-blue`).
 * `preview-light.png` / `preview-dark.png` are required for the widget gallery.
 
+A second widget, `widgets/temperature` ("Return temperature"), plots the daily
+return temperature from KMD's cooling endpoint together with the neutral
+temperature the tariff expects for that day's flow (dashed line) and the period
+average (dotted line). Bars are green when the day was below the expected return
+(bonus) and red when above (fee), and a tap shows return, expected and flow for
+that specific day. Both widgets need a sync to fill the history; the settings
+button **Fetch the full history again** backfills older days, including their
+temperatures.
+
 Widgets need `compatibility` `>=12.3.0` and are not supported on Homey Cloud.
 
 ## Settings

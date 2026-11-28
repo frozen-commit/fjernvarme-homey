@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Returtemperatur</title>
+    <script type="text/javascript" src="/homey.js" data-origin="widget"></script>
+  </head>
+  <body class="homey-widget">
+    <div class="head">
+      <div class="stats homey-text-small-light" id="stats">Henter…</div>
+      <div class="ranges">
+        <button class="range" type="button" data-range="mtd" title="Denne måned">Måned</button>
+        <button class="range" type="button" data-range="ytd" title="År til dato">År</button>
+        <button class="range" type="button" data-range="all" title="Alt fra kundeforholdets start">Alt</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <svg id="chart" preserveAspectRatio="none" role="img" aria-label="Returtemperatur pr. dag"></svg>
+    </div>
+    <div class="foot homey-text-small-light" id="foot"></div>
+
+    <style>
+      body.homey-widget {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--homey-su-1, 4px);
+        color: var(--homey-text-color, inherit);
+        font-family: inherit;
+      }
+      .head { display: flex; align-items: center; justify-content: space-between; gap: var(--homey-su-2, 8px); }
+      .stats { flex: 1 1 auto; }
+      .ranges { display: flex; gap: 4px; flex: 0 0 auto; }
+      .range {
+        appearance: none; border: none; border-radius: 999px; padding: 3px 9px;
+        font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; color: inherit;
+        background: color-mix(in srgb, currentColor 12%, transparent); opacity: 0.65;
+      }
+      .range.active { opacity: 1; background: var(--homey-color-blue, #0f766e); color: #fff; }
+      .chart-wrap { flex: 1 1 auto; min-height: 90px; }
+      #chart { width: 100%; height: 100%; display: block; overflow: visible; }
+      #chart .bar { cursor: pointer; opacity: 0.9; }
+      #chart.has-selection .bar:not(.selected) { opacity: 0.35; }
+      #chart .bar.selected { opacity: 1; }
+      .foot { opacity: 0.8; }
+    </style>
+
+    <script>
+      let points = [];
+      let range = 'all';
+      let baseStats = '';
+      let baseCaption = '';
+      let HomeyApi = null;
+
+      const GOOD = 'var(--homey-color-green, #17a673)';
+      const BAD = 'var(--homey-color-red, #e0405b)';
+
+      function onHomeyReady(Homey) {
+        HomeyApi = Homey;
+        Homey.ready();
+        for (const button of document.querySelectorAll('.range')) {
+          button.addEventListener('click', () => {
+            range = button.getAttribute('data-range') || 'all';
+            mark();
+            draw();
+          });
+        }
+        mark();
+        load();
+        setInterval(load, 5 * 60 * 1000);
+      }
+
+      function mark() {
+        for (const button of document.querySelectorAll('.range')) {
+          button.classList.toggle('active', button.getAttribute('data-range') === range);
+        }
+      }
+
+      function cutoffFor(mode) {
+        const now = new Date();
+        const iso = (year, monthIndex, day) =>
+          year + '-' + String(monthIndex + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        if (mode === 'mtd') return iso(now.getFullYear(), now.getMonth(), 1);
+        if (mode === 'ytd') return iso(now.getFullYear(), 0, 1);
+        return null;
+      }
+
+      function fmtDay(iso) {
+        const parts = String(iso || '').split('-');
+        return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : String(iso || '');
+      }
+
+      function fmt(value, decimals) {
+        const number = Number(value);
+        if (!Number.isFinite(number)) return '–';
+        return number.toLocaleString('da-DK', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+        });
+      }
+
+      async function load() {
+        try {
+          const data = await HomeyApi.api('GET', '/', {});
+          points = (data && data.points) || [];
+          draw(data);
+        } catch (err) {
+          document.getElementById('stats').textContent = 'Kunne ikke hente data';
+          document.getElementById('foot').textContent = String(err && err.message ? err.message : err);
+        }
+      }
+
+      function draw(data) {
+        const svg = document.getElementById('chart');
+        const cutoff = cutoffFor(range);
+        const visible = cutoff ? points.filter((point) => point.date >= cutoff) : points;
+
+        if (!visible.length) {
+          svg.innerHTML = '';
+          document.getElementById('stats').textContent = '';
+          document.getElementById('foot').textContent =
+            'Ingen temperaturdata endnu. Kør en sync i appen, så hentes den fra KMD.';
+          return;
+        }
+
+        const width = svg.clientWidth || 300;
+        const height = svg.clientHeight || 150;
+        const pad = 2;
+        const withExpected = visible.filter((point) => point.expected != null);
+        const compare = visible.filter((point) => point.expected != null && point.ret != null);
+        const better = compare.filter((point) => point.ret < point.expected).length;
+        const worse = compare.length - better;
+
+        const values = [];
+        for (const point of visible) {
+          values.push(point.ret);
+          if (point.expected != null) values.push(point.expected);
+        }
+        const max = Math.max(...values) + 1;
+        const min = Math.max(Math.min(...values) - 1, 0);
+        const span = Math.max(max - min, 1);
+        const yFor = (value) => height - pad - ((value - min) / span) * (height - pad * 2);
+
+        const slot = (width - pad * 2) / visible.length;
+        const barWidth = Math.max(slot - 0.8, 0.7);
+        let markup = '';
+        visible.forEach((point, index) => {
+          const under = point.expected != null && point.ret < point.expected;
+          const x = pad + index * slot;
+          const y = yFor(point.ret);
+          markup +=
+            '<g><title>' + fmtDay(point.date) + ': ' + fmt(point.ret, 1) + ' °C</title>' +
+            '<rect class="bar" data-date="' + point.date + '" data-ret="' + point.ret +
+            '" data-fwd="' + (point.fwd == null ? '' : point.fwd) +
+            '" data-expected="' + (point.expected == null ? '' : point.expected) +
+            '" data-kwh="' + (point.kwh == null ? '' : point.kwh) +
+            '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) +
+            '" height="' + (height - pad - y).toFixed(1) + '" rx="1" fill="' +
+            (point.expected == null ? 'currentColor' : under ? GOOD : BAD) + '"></rect></g>';
+        });
+
+        // dashed line for the neutral temperature the tariff expects each day
+        if (withExpected.length >= 2) {
+          const coords = withExpected
+            .map((point) => {
+              const index = visible.indexOf(point);
+              const x = pad + index * slot + barWidth / 2;
+              return x.toFixed(1) + ',' + yFor(point.expected).toFixed(1);
+            })
+            .join(' ');
+          markup +=
+            '<polyline points="' + coords + '" fill="none" stroke="currentColor" stroke-width="1"' +
+            ' stroke-dasharray="3,3" opacity="0.7"></polyline>';
+        }
+
+        // average of the measured return temperature
+        const average = visible.reduce((sum, point) => sum + point.ret, 0) / visible.length;
+        const averageY = yFor(average).toFixed(1);
+        markup +=
+          '<line x1="' + pad + '" y1="' + averageY + '" x2="' + (width - pad) + '" y2="' + averageY +
+          '" stroke="currentColor" stroke-width="1" stroke-dasharray="6,4" opacity="0.45"></line>';
+
+        svg.innerHTML = markup;
+
+        baseStats =
+          visible.length + ' dage · gns. ' + fmt(average, 1) + ' °C' +
+          (better + worse ? ' · ' + better + ' under, ' + worse + ' over' : '');
+        document.getElementById('stats').textContent = baseStats;
+        baseCaption =
+          fmtDay(visible[0].date) + ' – ' + fmtDay(visible[visible.length - 1].date) +
+          (withExpected.length
+            ? ' · forventet ' + fmt(withExpected.reduce((sum, p) => sum + p.expected, 0) / withExpected.length, 1) + ' °C'
+            : '');
+        document.getElementById('foot').textContent = baseCaption;
+
+        for (const rect of svg.querySelectorAll('.bar')) {
+          rect.addEventListener('click', () => {
+            const wasSelected = rect.classList.contains('selected');
+            for (const other of svg.querySelectorAll('.bar')) other.classList.remove('selected');
+            svg.classList.toggle('has-selection', !wasSelected);
+            if (wasSelected) {
+              document.getElementById('stats').textContent = baseStats;
+              document.getElementById('foot').textContent = baseCaption;
+              return;
+            }
+            rect.classList.add('selected');
+            const ret = Number(rect.getAttribute('data-ret'));
+            const fwd = rect.getAttribute('data-fwd');
+            const expected = rect.getAttribute('data-expected');
+            let text = fmtDay(rect.getAttribute('data-date')) + ' · retur ' + fmt(ret, 1) + ' °C';
+            if (expected) {
+              const diff = ret - Number(expected);
+              text += ' · forventet ' + fmt(Number(expected), 1) + ' °C';
+              text += ' (' + (diff <= 0 ? 'bonus ' : 'gebyr ') + fmt(Math.abs(diff), 1) + ' °C)';
+            }
+            if (fwd) text += ' · frem ' + fmt(Number(fwd), 1) + ' °C';
+            document.getElementById('stats').textContent = text;
+            document.getElementById('foot').textContent = 'Tryk igen for at se perioden';
+          });
+        }
+      }
+
+      window.addEventListener('resize', () => draw({}));
+    </script>
+  </body>
+</html>
