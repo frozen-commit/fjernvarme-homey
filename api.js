@@ -53,6 +53,9 @@ module.exports = {
         utilityCode: u.login ? u.login.utilityCode : null,
         priceDkkPerKwh: u.tariff ? u.tariff.priceDkkPerKwh : null,
         tariffYear: u.tariff ? u.tariff.year : null,
+        bonusTemp: u.tariff ? u.tariff.bonusTemp : null,
+        penaltyTemp: u.tariff ? u.tariff.penaltyTemp : null,
+        motivationDkkPerKwhPerK: u.tariff ? u.tariff.motivationDkkPerKwhPerK : null,
         supported: !!u.login,
       })),
     };

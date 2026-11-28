@@ -161,7 +161,6 @@
       <div id="utilityHint" class="hint" style="margin-top:8px"></div>
       <div class="row" style="margin-top:12px">
         <button id="btnSaveUtility" class="btn primary" type="button">Gem værk</button>
-        <button id="btnSyncCookie" class="btn ghost" type="button">Synk med gemt session</button>
       </div>
       <details style="margin-top:12px">
         <summary>Avanceret: manuel plant/utility</summary>
@@ -179,12 +178,14 @@
 
     <div class="card">
       <h2>Priser og afkøling</h2>
+      <div id="tariffHint" class="hint" style="margin-bottom:10px"></div>
       <div class="row">
         <div><label for="price">Varmepris (kr./kWh)</label><input id="price" type="number" step="0.0001" /></div>
         <div><label for="bonusTemp">Bonus under (°C)</label><input id="bonusTemp" type="number" step="0.5" /></div>
         <div><label for="penaltyTemp">Gebyr over (°C)</label><input id="penaltyTemp" type="number" step="0.5" /></div>
         <div><label for="motivation">Motivation (%/°C)</label><input id="motivation" type="number" step="0.1" /></div>
       </div>
+      <div class="hint" style="margin-top:6px">Tomme felter betyder at værkets takst bruges.</div>
       <div class="switch" style="margin-top:12px">
         <input id="notifyOtp" type="checkbox" />
         <label for="notifyOtp" style="margin:0;color:var(--fg)">Send MitID-koden som push-notifikation</label>
@@ -294,8 +295,14 @@
         const kind = u.loginType === 'plugin' ? 'KMD plugin-klient' : 'Min Forsyning 2';
         const price = u.priceDkkPerKwh ? ' · takst ' + String(u.priceDkkPerKwh).replace('.', ',') + ' kr./kWh (' + u.tariffYear + ')' : '';
         $('utilityHint').textContent = u.portalUrl + ' · ' + kind + (u.utilityCode ? ' · kode ' + u.utilityCode : '') + price;
-        const priceInput = $('price');
-        if (priceInput && u.priceDkkPerKwh) priceInput.placeholder = String(u.priceDkkPerKwh).replace('.', ',');
+        if (u.priceDkkPerKwh) $('price').placeholder = String(u.priceDkkPerKwh).replace('.', ',');
+        if (u.bonusTemp != null) $('bonusTemp').placeholder = String(u.bonusTemp).replace('.', ',');
+        if (u.penaltyTemp != null) $('penaltyTemp').placeholder = String(u.penaltyTemp).replace('.', ',');
+        if (u.motivationDkkPerKwhPerK != null) $('motivation').placeholder = String(Math.round(u.motivationDkkPerKwhPerK * 1000) / 10).replace('.', ',');
+        const parts = [];
+        if (u.priceDkkPerKwh) parts.push('Takst ' + u.tariffYear + ': ' + String(u.priceDkkPerKwh).replace('.', ',') + ' kr./kWh');
+        if (u.bonusTemp != null && u.penaltyTemp != null) parts.push('neutralt retur ' + u.bonusTemp + '-' + u.penaltyTemp + ' °C');
+        $('tariffHint').textContent = parts.join(' · ');
       }
 
       function render() {
@@ -304,10 +311,10 @@
         $('plant').value = c.plant || '';
         $('utility').value = c.utility || '';
         $('mitidUserId').value = c.mitidUserId || '';
-        $('price').value = c.priceDkkPerKwh || 0;
-        $('bonusTemp').value = c.bonusTemp == null ? 30 : c.bonusTemp;
-        $('penaltyTemp').value = c.penaltyTemp == null ? 40 : c.penaltyTemp;
-        $('motivation').value = c.motivationPctPerK || 0;
+        $('price').value = c.priceDkkPerKwh ? c.priceDkkPerKwh : '';
+        $('bonusTemp').value = c.bonusTemp && c.bonusTemp !== 30 ? c.bonusTemp : '';
+        $('penaltyTemp').value = c.penaltyTemp && c.penaltyTemp !== 40 ? c.penaltyTemp : '';
+        $('motivation').value = c.motivationPctPerK ? c.motivationPctPerK : '';
         $('notifyOtp').checked = c.notifyOtp !== false;
 
         const st = state.status || {};
@@ -428,13 +435,6 @@
           notifyOtp: $('notifyOtp').checked,
         });
         showMessage($('priceMsg'), 'Gemt', 'ok');
-        await load();
-      });
-
-      $('btnSyncCookie').addEventListener('click', async () => {
-        showMessage($('plantMsg'), 'Synkroniserer…');
-        const res = await post('/sync');
-        showMessage($('plantMsg'), res.ok ? 'Synkroniseret' : 'Fejl: ' + res.error, res.ok ? 'ok' : 'error');
         await load();
       });
 
