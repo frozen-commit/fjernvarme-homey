@@ -61,7 +61,12 @@ module.exports = class FjernvarmeDevice extends Homey.Device {
     // Danish, human readable timestamp instead of the raw ISO string.
     let synced = snapshot.fetchedAt;
     try {
-      synced = new Date(snapshot.fetchedAt).toLocaleString('da-DK', { dateStyle: 'short', timeStyle: 'short' });
+      synced = new Date(snapshot.fetchedAt).toLocaleString('da-DK', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+        // Homey's own clock runs in UTC, so pin the display to Danish time.
+        timeZone: 'Europe/Copenhagen',
+      });
     } catch (err) {
       /* keep ISO */
     }
