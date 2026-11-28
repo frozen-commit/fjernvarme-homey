@@ -70,6 +70,36 @@ async function main() {
     return;
   }
 
+  if (process.argv.includes('--months')) {
+    const { HttpClient } = require('../lib/http');
+    const { KmdClient, ZOOM_MONTH, ZOOM_DAY } = require('../lib/kmd');
+    const { extractCustomers, customerIdentity, classifyMeter, meterIds } = require('../lib/sync');
+    const http = new HttpClient({ jar });
+    const client = new KmdClient(http, accessToken);
+    const profile = await client.getProfile();
+    const customer = extractCustomers(profile)[0];
+    const { id, number } = customerIdentity(customer);
+    client.setCustomer(id, number);
+    const meters = await client.getActiveMeters();
+    const heat = meters.find((m) => classifyMeter(m) === 'heat');
+    const ids = meterIds(heat);
+    const unit = KmdClient.findEnergyUnit(heat.Units || []) || { Name: 'kWh' };
+    const now = new Date();
+    const raw = await client.getConsumptionTimeSeries({
+      ...ids, unit, zoomLevel: ZOOM_MONTH,
+      dateFrom: new Date(Date.UTC(now.getUTCFullYear() - 2, 0, 1)), dateTo: now,
+    });
+    console.log('');
+    console.log('=== monthly serie (' + unit.Name + ') ===');
+    for (const series of (raw && raw.Series) || []) {
+      console.log('serie keys:', Object.keys(series).join(','), '| punkter:', (series.Data || []).length);
+      for (const pt of series.Data || []) {
+        console.log('   ', pt.DateFrom, '->', pt.DateTo, '| value:', pt.Value, '| complete:', pt.IsComplete);
+      }
+    }
+    return;
+  }
+
   if (process.argv.includes('--sync')) {
     const { runSync } = require('../lib/sync');
     console.log('\n=== sync (samme kode som appen bruger) ===');
