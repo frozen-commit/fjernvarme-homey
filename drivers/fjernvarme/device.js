@@ -43,7 +43,10 @@ module.exports = class FjernvarmeDevice extends Homey.Device {
     await set('fjernvarme_forward_temp', round(temps.forwardTemp, 1));
     await set('fjernvarme_expected_return_temp', round(temps.expectedReturnTemp, 1));
     await set('fjernvarme_cooling', round(temps.cooling, 1));
-    await set('meter_water', round(water.m3Year, 3));
+    // Volume is the district-heating circulating water (m3), matching the HA
+    // integration. The utility's drinking-water meter is kept in the snapshot.
+    const circulation = snapshot.circulation || {};
+    await set('meter_water', round(circulation.m3Year != null ? circulation.m3Year : water.m3Year, 3));
     await set('fjernvarme_balance', round(snapshot.balance && (snapshot.balance.Balance ?? snapshot.balance.balance), 2));
     await set('fjernvarme_last_sync', snapshot.fetchedAt);
     await set('fjernvarme_status', this.homey.app.status && this.homey.app.status.state ? this.homey.app.status.state : 'ok');
