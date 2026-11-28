@@ -53,7 +53,14 @@ module.exports = class FjernvarmeDevice extends Homey.Device {
     await set('fjernvarme_cost_month', round(econ.costMonth, 2));
     await set('fjernvarme_motivation', econ.motivationDkkPerKwh == null ? null : econ.motivationDkkPerKwh);
     await set('fjernvarme_balance', round(snapshot.balance && (snapshot.balance.Balance ?? snapshot.balance.balance), 2));
-    await set('fjernvarme_last_sync', snapshot.fetchedAt);
+    // Danish, human readable timestamp instead of the raw ISO string.
+    let synced = snapshot.fetchedAt;
+    try {
+      synced = new Date(snapshot.fetchedAt).toLocaleString('da-DK', { dateStyle: 'short', timeStyle: 'short' });
+    } catch (err) {
+      /* keep ISO */
+    }
+    await set('fjernvarme_last_sync', synced);
     await set('fjernvarme_status', this.homey.app.status && this.homey.app.status.state ? this.homey.app.status.state : 'ok');
   }
 };

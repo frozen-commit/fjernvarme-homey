@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>Fjernvarme</title>
+    <title>Fjernvarme DK</title>
     <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
     <script type="text/javascript">
       // Homey calls onHomeyReady() once /homey.js has loaded. The view stays
@@ -79,7 +79,7 @@
       .badge.ok { color: var(--ok); border-color: var(--ok); }
       .badge.error, .badge.auth_required { color: var(--danger); border-color: var(--danger); }
       .badge.syncing, .badge.awaiting_mitid { color: var(--warn); border-color: var(--warn); }
-      .kv { display: grid; grid-template-columns: 128px 1fr; gap: 6px 12px; font-size: 14px; }
+      .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 14px; }
       .kv dt { color: var(--muted); }
       .kv dd { margin: 0; }
       .hint { font-size: 13px; color: var(--muted); }
@@ -96,370 +96,555 @@
       .switch input { width: auto; }
       details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
       .hidden { display: none !important; }
+      .lang { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+      .lang select { width: auto; padding: 6px 10px; font-size: 13px; }
     </style>
   </head>
   <body>
-    <h1>Fjernvarme</h1>
-    <div class="sub">KMD Min Forsyning 2 · Struer Energi</div>
+    <div class="lang">
+      <select id="uiLang" aria-label="Sprog / Language">
+        <option value="da">Dansk</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+
+    <h1 data-i18n="title">Fjernvarme DK</h1>
+    <div class="sub" data-i18n="subtitle">KMD Min Forsyning 2 · dansk fjernvarme</div>
 
     <div class="card">
-      <h2>Status</h2>
+      <h2 data-i18n="status.title">Status</h2>
       <div class="kv">
-        <dt>Tilstand</dt><dd><span id="state" class="badge">–</span></dd>
-        <dt>Besked</dt><dd id="stateMessage" class="hint">–</dd>
-        <dt>Seneste sync</dt><dd id="lastSync">–</dd>
+        <dt data-i18n="status.state">Tilstand</dt><dd><span id="state" class="badge">–</span></dd>
+        <dt data-i18n="status.message">Besked</dt><dd id="stateMessage" class="hint">–</dd>
+        <dt data-i18n="status.lastSync">Seneste sync</dt><dd id="lastSync">–</dd>
       </div>
       <div id="statusMsg" class="msg"></div>
     </div>
 
     <div class="card">
-      <h2>MitID-login</h2>
-      <div class="hint">
+      <h2 data-i18n="login.title">MitID-login</h2>
+      <div class="hint" data-i18n="login.intro">
         KMD udsteder kun et token ved et rigtigt login, så hver sync kræver en godkendelse i MitID-appen.
         Tryk start, godkend i appen, og data hentes automatisk.
       </div>
       <div style="margin-top:12px">
-        <label for="mitidUserId">MitID Bruger-ID</label>
-        <input id="mitidUserId" type="text" autocomplete="off" placeholder="Dit bruger-ID (ikke e-mail)" />
+        <label for="mitidUserId" data-i18n="login.userId">MitID Bruger-ID</label>
+        <input id="mitidUserId" type="text" autocomplete="off" placeholder="Dit bruger-ID (ikke e-mail)" data-i18n-ph="login.userIdPlaceholder" />
       </div>
       <div class="row" style="margin-top:12px">
-        <button id="btnStart" class="btn primary" type="button">Start MitID-login</button>
-        <button id="btnCancel" class="btn ghost" type="button">Afbryd</button>
+        <button id="btnStart" class="btn primary" type="button" data-i18n="login.start">Start MitID-login</button>
+        <button id="btnCancel" class="btn ghost" type="button" data-i18n="login.cancel">Afbryd</button>
       </div>
 
       <div id="challenge" class="hidden" style="margin-top:14px">
         <div id="otpBox" class="hidden">
-          <div class="otp-caption">Tast denne kode i MitID-appen</div>
+          <div class="otp-caption" data-i18n="login.otpCaption">Tast denne kode i MitID-appen</div>
           <div id="otp" class="otp">----</div>
         </div>
         <div id="qrBox" class="hidden">
-          <div class="otp-caption">Scan koden med MitID-appen</div>
+          <div class="otp-caption" data-i18n="login.qrCaption">Scan koden med MitID-appen</div>
           <div class="qr-wrap"><img id="qrImg" alt="MitID QR" /></div>
         </div>
-        <div id="waitBox" class="otp-caption">Venter på MitID-appen…</div>
+        <div id="waitBox" class="otp-caption" data-i18n="login.waiting">Venter på MitID-appen…</div>
       </div>
       <div id="loginMsg" class="msg"></div>
     </div>
 
     <div class="card">
-      <h2>Data</h2>
-      <div id="dataSummary" class="kv">
-        <dt>Seneste døgn</dt><dd id="dDay">–</dd>
-        <dt>Denne måned</dt><dd id="dMonth">–</dd>
-        <dt>År til dato</dt><dd id="dYear">–</dd>
-        <dt>Returtemperatur</dt><dd id="dReturn">–</dd>
+      <h2 data-i18n="data.title">Data</h2>
+      <div class="kv">
+        <dt data-i18n="data.day">Seneste døgn</dt><dd id="dDay">–</dd>
+        <dt data-i18n="data.month">Denne måned</dt><dd id="dMonth">–</dd>
+        <dt data-i18n="data.year">År til dato</dt><dd id="dYear">–</dd>
+        <dt data-i18n="data.returnTemp">Returtemperatur</dt><dd id="dReturn">–</dd>
         <dt></dt><dd id="dataSince" class="hint"></dd>
       </div>
     </div>
 
     <div class="card">
-      <h2>Forsyningsselskab</h2>
+      <h2 data-i18n="utility.title">Forsyningsselskab</h2>
       <div>
-        <label for="utilitySelect">Vælg dit fjernvarmeværk</label>
+        <label for="utilitySelect" data-i18n="utility.select">Vælg dit fjernvarmeværk</label>
         <select id="utilitySelect"></select>
       </div>
       <div id="utilityHint" class="hint" style="margin-top:8px"></div>
       <div class="row" style="margin-top:12px">
-        <button id="btnSaveUtility" class="btn primary" type="button">Gem værk</button>
+        <button id="btnSaveUtility" class="btn primary" type="button" data-i18n="utility.save">Gem værk</button>
       </div>
       <details style="margin-top:12px">
-        <summary>Avanceret: manuel plant/utility</summary>
+        <summary data-i18n="utility.advanced">Avanceret: manuel plant/utility</summary>
         <div class="row" style="margin-top:10px">
           <div><label for="plant">Plant</label><input id="plant" type="text" inputmode="numeric" /></div>
           <div><label for="utility">Utility</label><input id="utility" type="text" inputmode="numeric" /></div>
         </div>
-        <div class="hint" style="margin-top:6px">Kun hvis værket ikke står i listen. 460 og 0 er Struer.</div>
+        <div class="hint" style="margin-top:6px" data-i18n="utility.manualHint">Kun hvis værket ikke står i listen. 460 og 0 er Struer.</div>
         <div class="row" style="margin-top:8px">
-          <button id="btnSaveManual" class="btn" type="button">Gem manuelt</button>
+          <button id="btnSaveManual" class="btn" type="button" data-i18n="utility.saveManual">Gem manuelt</button>
         </div>
       </details>
       <div id="plantMsg" class="msg"></div>
     </div>
 
     <div class="card">
-      <h2>Priser og afkøling</h2>
+      <h2 data-i18n="price.title">Priser og afkøling</h2>
       <div id="tariffHint" class="hint" style="margin-bottom:10px"></div>
       <div class="row">
-        <div><label for="price">Varmepris (kr./kWh)</label><input id="price" type="number" step="0.0001" /></div>
-        <div><label for="bonusTemp">Bonus under (°C)</label><input id="bonusTemp" type="number" step="0.5" /></div>
-        <div><label for="penaltyTemp">Gebyr over (°C)</label><input id="penaltyTemp" type="number" step="0.5" /></div>
-        <div><label for="motivation">Motivation (%/°C)</label><input id="motivation" type="number" step="0.1" /></div>
+        <div><label for="price" data-i18n="price.kwh">Varmepris (kr./kWh)</label><input id="price" type="number" step="0.0001" /></div>
+        <div><label for="bonusTemp" data-i18n="price.bonus">Bonus under (°C)</label><input id="bonusTemp" type="number" step="0.5" /></div>
+        <div><label for="penaltyTemp" data-i18n="price.penalty">Gebyr over (°C)</label><input id="penaltyTemp" type="number" step="0.5" /></div>
+        <div><label for="motivation" data-i18n="price.motivation">Motivation (%/°C)</label><input id="motivation" type="number" step="0.1" /></div>
       </div>
-      <div class="hint" style="margin-top:6px">Tomme felter betyder at værkets takst bruges.</div>
+      <div class="hint" style="margin-top:6px" data-i18n="price.emptyHint">Tomme felter betyder at værkets takst bruges.</div>
       <div class="switch" style="margin-top:12px">
         <input id="notifyOtp" type="checkbox" />
-        <label for="notifyOtp" style="margin:0;color:var(--fg)">Send MitID-koden som push-notifikation</label>
+        <label for="notifyOtp" style="margin:0;color:var(--fg)" data-i18n="price.notify">Send MitID-koden som push-notifikation</label>
       </div>
       <div class="row" style="margin-top:12px">
-        <button id="btnSavePrices" class="btn primary" type="button">Gem</button>
+        <button id="btnSavePrices" class="btn primary" type="button" data-i18n="price.save">Gem</button>
       </div>
       <div id="priceMsg" class="msg"></div>
     </div>
 
     <div class="card">
       <details>
-        <summary>Avanceret: gem en browser-session i stedet for MitID</summary>
-        <div class="hint" style="margin-top:10px">
+        <summary data-i18n="session.advanced">Avanceret: gem en browser-session i stedet for MitID</summary>
+        <div class="hint" style="margin-top:10px" data-i18n="session.hint">
           Kun til fejlfinding. KMD udsteder normalt ikke tokens fra en eksisterende session.
         </div>
         <textarea id="cookies" placeholder=".AspNetCore.Identity.Application=..."></textarea>
         <div class="row" style="margin-top:10px">
-          <button id="btnSession" class="btn" type="button">Gem session</button>
-          <button id="btnClear" class="btn ghost" type="button">Ryd session</button>
-          <button id="btnTest" class="btn ghost" type="button">Test session</button>
+          <button id="btnSession" class="btn" type="button" data-i18n="session.save">Gem session</button>
+          <button id="btnClear" class="btn ghost" type="button" data-i18n="session.clear">Ryd session</button>
+          <button id="btnTest" class="btn ghost" type="button" data-i18n="session.test">Test session</button>
         </div>
         <div id="sessionMsg" class="msg"></div>
       </details>
     </div>
 
     <script>
+      const I18N = {
+        da: {
+          'title': 'Fjernvarme DK',
+          'subtitle': 'KMD Min Forsyning 2 · dansk fjernvarme',
+          'status.title': 'Status',
+          'status.state': 'Tilstand',
+          'status.message': 'Besked',
+          'status.lastSync': 'Seneste sync',
+          'state.ok': 'OK',
+          'state.syncing': 'Arbejder',
+          'state.error': 'Fejl',
+          'state.auth_required': 'Login nødvendig',
+          'state.awaiting_mitid': 'Venter på MitID',
+          'state.idle': 'Klar',
+          'login.title': 'MitID-login',
+          'login.intro': 'KMD udsteder kun et token ved et rigtigt login, så hver sync kræver en godkendelse i MitID-appen. Tryk start, godkend i appen, og data hentes automatisk.',
+          'login.userId': 'MitID Bruger-ID',
+          'login.userIdPlaceholder': 'Dit bruger-ID (ikke e-mail)',
+          'login.start': 'Start MitID-login',
+          'login.cancel': 'Afbryd',
+          'login.otpCaption': 'Tast denne kode i MitID-appen',
+          'login.qrCaption': 'Scan koden med MitID-appen',
+          'login.waiting': 'Venter på MitID-appen…',
+          'login.starting': 'Starter MitID…',
+          'login.openApp': 'Åbn MitID-appen nu.',
+          'login.cancelled': 'Afbrudt',
+          'login.done': 'Data hentet.',
+          'login.error': 'Fejl: ',
+          'data.title': 'Data',
+          'data.day': 'Seneste døgn',
+          'data.month': 'Denne måned',
+          'data.year': 'År til dato',
+          'data.returnTemp': 'Returtemperatur',
+          'data.since': 'KMD har data fra {month}, tidligere måneder er tomme.',
+          'utility.title': 'Forsyningsselskab',
+          'utility.select': 'Vælg dit fjernvarmeværk',
+          'utility.save': 'Gem værk',
+          'utility.advanced': 'Avanceret: manuel plant/utility',
+          'utility.manualHint': 'Kun hvis værket ikke står i listen. 460 og 0 er Struer.',
+          'utility.saveManual': 'Gem manuelt',
+          'utility.saved': 'Gemt: {name}',
+          'utility.savedManual': 'Manuel plant/utility gemt',
+          'utility.unverified': 'ikke verificeret',
+          'price.title': 'Priser og afkøling',
+          'price.kwh': 'Varmepris (kr./kWh)',
+          'price.bonus': 'Bonus under (°C)',
+          'price.penalty': 'Gebyr over (°C)',
+          'price.motivation': 'Motivation (%/°C)',
+          'price.emptyHint': 'Tomme felter betyder at værkets takst bruges.',
+          'price.notify': 'Send MitID-koden som push-notifikation',
+          'price.save': 'Gem',
+          'price.saved': 'Gemt',
+          'price.tariff': 'Takst {year}: {price} kr./kWh',
+          'price.band': 'neutralt retur {min}-{max} °C',
+          'session.advanced': 'Avanceret: gem en browser-session i stedet for MitID',
+          'session.hint': 'Kun til fejlfinding. KMD udsteder normalt ikke tokens fra en eksisterende session.',
+          'session.save': 'Gem session',
+          'session.clear': 'Ryd session',
+          'session.test': 'Test session',
+          'session.saved': 'Session gemt ({count} cookies)',
+          'session.cleared': 'Session ryddet',
+          'common.getStateFailed': 'Kunne ikke hente status: ',
+          'common.utilitiesFailed': 'Kunne ikke hente værklisten: ',
+          'common.testing': 'Tester…',
+        },
+        en: {
+          'title': 'Fjernvarme DK',
+          'subtitle': 'KMD Min Forsyning 2 · Danish district heating',
+          'status.title': 'Status',
+          'status.state': 'State',
+          'status.message': 'Message',
+          'status.lastSync': 'Last sync',
+          'state.ok': 'OK',
+          'state.syncing': 'Working',
+          'state.error': 'Error',
+          'state.auth_required': 'Login required',
+          'state.awaiting_mitid': 'Waiting for MitID',
+          'state.idle': 'Ready',
+          'login.title': 'MitID login',
+          'login.intro': 'KMD only issues a token after a real login, so every sync needs an approval in the MitID app. Press start, approve in the app, and the data is fetched automatically.',
+          'login.userId': 'MitID user ID',
+          'login.userIdPlaceholder': 'Your user ID (not e-mail)',
+          'login.start': 'Start MitID login',
+          'login.cancel': 'Cancel',
+          'login.otpCaption': 'Enter this code in the MitID app',
+          'login.qrCaption': 'Scan the code with the MitID app',
+          'login.waiting': 'Waiting for the MitID app…',
+          'login.starting': 'Starting MitID…',
+          'login.openApp': 'Open the MitID app now.',
+          'login.cancelled': 'Cancelled',
+          'login.done': 'Data fetched.',
+          'login.error': 'Error: ',
+          'data.title': 'Data',
+          'data.day': 'Latest day',
+          'data.month': 'This month',
+          'data.year': 'Year to date',
+          'data.returnTemp': 'Return temperature',
+          'data.since': 'KMD has data from {month}; earlier months are empty.',
+          'utility.title': 'Utility company',
+          'utility.select': 'Choose your district heating utility',
+          'utility.save': 'Save utility',
+          'utility.advanced': 'Advanced: manual plant/utility',
+          'utility.manualHint': 'Only if the utility is not in the list. 460 and 0 is Struer.',
+          'utility.saveManual': 'Save manually',
+          'utility.saved': 'Saved: {name}',
+          'utility.savedManual': 'Manual plant/utility saved',
+          'utility.unverified': 'unverified',
+          'price.title': 'Prices and cooling',
+          'price.kwh': 'Heat price (DKK/kWh)',
+          'price.bonus': 'Bonus below (°C)',
+          'price.penalty': 'Penalty above (°C)',
+          'price.motivation': 'Incentive (%/°C)',
+          'price.emptyHint': 'Empty fields mean the utility tariff is used.',
+          'price.notify': 'Send the MitID code as a push notification',
+          'price.save': 'Save',
+          'price.saved': 'Saved',
+          'price.tariff': 'Tariff {year}: {price} DKK/kWh',
+          'price.band': 'neutral return {min}-{max} °C',
+          'session.advanced': 'Advanced: store a browser session instead of MitID',
+          'session.hint': 'Diagnostics only. KMD normally does not issue tokens from an existing session.',
+          'session.save': 'Save session',
+          'session.clear': 'Clear session',
+          'session.test': 'Test session',
+          'session.saved': 'Session saved ({count} cookies)',
+          'session.cleared': 'Session cleared',
+          'common.getStateFailed': 'Could not read status: ',
+          'common.utilitiesFailed': 'Could not read the utility list: ',
+          'common.testing': 'Testing…',
+        },
+      };
+
       window.initSettings = function initSettings() {
-      const $ = (id) => document.getElementById(id);
-      let utilityList = [];
-      const state = { config: {}, status: {}, session: {}, login: {}, snapshot: null };
-      let pollTimer = null;
-      let qrTimer = null;
-      let qrFrames = [];
-      let qrIndex = 0;
+        const $ = (id) => document.getElementById(id);
+        let utilityList = [];
+        let lang = 'da';
+        let pollTimer = null;
+        let qrTimer = null;
+        let qrFrames = [];
+        let qrIndex = 0;
+        const state = { config: {}, status: {}, session: {}, login: {}, snapshot: null };
 
-      function fmtDate(value) {
-        if (!value) return '–';
-        try { return new Date(value).toLocaleString('da-DK'); } catch { return String(value); }
-      }
-      function showMessage(el, text, kind) {
-        el.textContent = text || '';
-        el.className = 'msg' + (kind ? ' ' + kind : '');
-      }
-      function badge(value) {
-        const el = $('state');
-        const labels = { ok: 'OK', syncing: 'Arbejder', error: 'Fejl', auth_required: 'Login nødvendig', awaiting_mitid: 'Venter på MitID', idle: 'Klar' };
-        const v = value || 'idle';
-        el.textContent = labels[v] || v;
-        el.className = 'badge ' + v;
-      }
+        const t = (key, tokens) => {
+          const dict = I18N[lang] || I18N.da;
+          let text = dict[key] != null ? dict[key] : (I18N.da[key] != null ? I18N.da[key] : key);
+          for (const [k, v] of Object.entries(tokens || {})) text = text.replace('{' + k + '}', v);
+          return text;
+        };
 
-      function setChallenge(kind, payload) {
-        $('challenge').classList.remove('hidden');
-        $('otpBox').classList.add('hidden');
-        $('qrBox').classList.add('hidden');
-        $('waitBox').classList.add('hidden');
-        if (kind === 'otp') {
-          $('otp').textContent = String(payload || '').replace(/(\d)(?=(\d{2})+$)/g, '$1 ').trim();
-          $('otpBox').classList.remove('hidden');
-        } else if (kind === 'qr') {
-          qrFrames = payload || [];
-          if (!qrFrames.length) { $('waitBox').classList.remove('hidden'); return; }
-          $('qrBox').classList.remove('hidden');
-          qrIndex = 0;
-          $('qrImg').src = qrFrames[0];
-          if (!qrTimer) {
-            qrTimer = setInterval(() => {
-              if (!qrFrames.length) return;
-              qrIndex = (qrIndex + 1) % qrFrames.length;
-              $('qrImg').src = qrFrames[qrIndex];
-            }, 1000);
+        function applyLanguage(next) {
+          lang = I18N[next] ? next : 'da';
+          document.documentElement.lang = lang;
+          for (const el of document.querySelectorAll('[data-i18n]')) {
+            el.textContent = t(el.getAttribute('data-i18n'));
           }
-        } else {
-          $('waitBox').classList.remove('hidden');
-        }
-      }
-
-      function hideChallenge() {
-        $('challenge').classList.add('hidden');
-        if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
-        qrFrames = [];
-      }
-
-      async function loadUtilities() {
-        try {
-          const data = await homeyApi('GET', '/utilities', null);
-          utilityList = data.utilities || [];
-          const sel = $('utilitySelect');
-          sel.innerHTML = '';
-          for (const u of utilityList) {
-            const opt = document.createElement('option');
-            opt.value = u.id;
-            opt.textContent = u.name + (u.city ? ' - ' + u.city : '') + (u.supported ? '' : ' (ikke verificeret)');
-            sel.appendChild(opt);
+          for (const el of document.querySelectorAll('[data-i18n-ph]')) {
+            el.placeholder = t(el.getAttribute('data-i18n-ph'));
           }
-          sel.value = (state.config && state.config.utilityId) || data.current || '';
+          $('uiLang').value = lang;
+          badge((state.status || {}).state);
           showUtilityHint();
-        } catch (err) {
-          showMessage($('plantMsg'), 'Kunne ikke hente værklisten: ' + err.message, 'error');
-        }
-      }
-
-      function showUtilityHint() {
-        const u = utilityList.find((x) => x.id === $('utilitySelect').value);
-        if (!u) { $('utilityHint').textContent = ''; return; }
-        const kind = u.loginType === 'plugin' ? 'KMD plugin-klient' : 'Min Forsyning 2';
-        const price = u.priceDkkPerKwh ? ' · takst ' + String(u.priceDkkPerKwh).replace('.', ',') + ' kr./kWh (' + u.tariffYear + ')' : '';
-        $('utilityHint').textContent = u.portalUrl + ' · ' + kind + (u.utilityCode ? ' · kode ' + u.utilityCode : '') + price;
-        if (u.priceDkkPerKwh) $('price').placeholder = String(u.priceDkkPerKwh).replace('.', ',');
-        if (u.bonusTemp != null) $('bonusTemp').placeholder = String(u.bonusTemp).replace('.', ',');
-        if (u.penaltyTemp != null) $('penaltyTemp').placeholder = String(u.penaltyTemp).replace('.', ',');
-        if (u.motivationDkkPerKwhPerK != null) $('motivation').placeholder = String(Math.round(u.motivationDkkPerKwhPerK * 1000) / 10).replace('.', ',');
-        const parts = [];
-        if (u.priceDkkPerKwh) parts.push('Takst ' + u.tariffYear + ': ' + String(u.priceDkkPerKwh).replace('.', ',') + ' kr./kWh');
-        if (u.bonusTemp != null && u.penaltyTemp != null) parts.push('neutralt retur ' + u.bonusTemp + '-' + u.penaltyTemp + ' °C');
-        $('tariffHint').textContent = parts.join(' · ');
-      }
-
-      function render() {
-        const c = state.config || {};
-        if (!utilityList.length) loadUtilities();
-        $('plant').value = c.plant || '';
-        $('utility').value = c.utility || '';
-        $('mitidUserId').value = c.mitidUserId || '';
-        $('price').value = c.priceDkkPerKwh ? c.priceDkkPerKwh : '';
-        $('bonusTemp').value = c.bonusTemp && c.bonusTemp !== 30 ? c.bonusTemp : '';
-        $('penaltyTemp').value = c.penaltyTemp && c.penaltyTemp !== 40 ? c.penaltyTemp : '';
-        $('motivation').value = c.motivationPctPerK ? c.motivationPctPerK : '';
-        $('notifyOtp').checked = c.notifyOtp !== false;
-
-        const st = state.status || {};
-        badge(st.state);
-        $('stateMessage').textContent = st.message || 'Ingen sync endnu';
-        $('lastSync').textContent = fmtDate(state.lastSyncAt);
-
-        const snap = state.snapshot;
-        if (snap && snap.heat) {
-          $('dDay').textContent = snap.heat.kwhLastDay == null ? '–' : snap.heat.kwhLastDay.toFixed(2) + ' kWh';
-          $('dMonth').textContent = snap.heat.kwhMonth == null ? '–' : snap.heat.kwhMonth.toFixed(1) + ' kWh';
-          $('dYear').textContent = snap.heat.kwhYear == null ? '–' : snap.heat.kwhYear.toFixed(1) + ' kWh';
-          const t = (snap.temps && snap.temps.returnTemp);
-          $('dReturn').textContent = t == null ? '–' : t.toFixed(1) + ' °C';
-          const since = snap.dataSince ? 'KMD har data fra ' + snap.dataSince + ', tidligere måneder er tomme.' : '';
-          $('dataSince').textContent = since;
+          render();
         }
 
-        const login = state.login || {};
-        if (login.active) {
-          if (login.otp) setChallenge('otp', login.otp);
-          else if (login.qrSvgs) setChallenge('qr', login.qrSvgs);
-          else setChallenge('wait');
-          startPolling();
+        function fmtDate(value) {
+          if (!value) return '–';
+          try { return new Date(value).toLocaleString(lang === 'en' ? 'en-GB' : 'da-DK'); } catch (e) { return String(value); }
         }
-      }
+        function fmtNum(value, decimals) {
+          if (value == null || !Number.isFinite(Number(value))) return '–';
+          return Number(value).toLocaleString(lang === 'en' ? 'en-GB' : 'da-DK', {
+            minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+          });
+        }
+        function showMessage(el, text, kind) {
+          el.textContent = text || '';
+          el.className = 'msg' + (kind ? ' ' + kind : '');
+        }
+        function badge(value) {
+          const el = $('state');
+          const v = value || 'idle';
+          el.textContent = t('state.' + v);
+          el.className = 'badge ' + v;
+        }
 
-      async function load() {
-        const data = await homeyApi('GET', '/state', null);
-        Object.assign(state, data);
-        render();
-      }
+        function setChallenge(kind, payload) {
+          $('challenge').classList.remove('hidden');
+          $('otpBox').classList.add('hidden');
+          $('qrBox').classList.add('hidden');
+          $('waitBox').classList.add('hidden');
+          if (kind === 'otp') {
+            $('otp').textContent = String(payload || '');
+            $('otpBox').classList.remove('hidden');
+          } else if (kind === 'qr') {
+            qrFrames = payload || [];
+            if (!qrFrames.length) { $('waitBox').classList.remove('hidden'); return; }
+            $('qrBox').classList.remove('hidden');
+            qrIndex = 0;
+            $('qrImg').src = qrFrames[0];
+            if (!qrTimer) {
+              qrTimer = setInterval(() => {
+                if (!qrFrames.length) return;
+                qrIndex = (qrIndex + 1) % qrFrames.length;
+                $('qrImg').src = qrFrames[qrIndex];
+              }, 1000);
+            }
+          } else {
+            $('waitBox').classList.remove('hidden');
+          }
+        }
 
-      async function post(path, body) {
-        return homeyApi('POST', path, body || {});
-      }
+        function hideChallenge() {
+          $('challenge').classList.add('hidden');
+          if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+          qrFrames = [];
+        }
 
-      async function startPolling() {
-        if (pollTimer) return;
-        pollTimer = setInterval(async () => {
+        async function loadUtilities() {
           try {
-            const data = await homeyApi('GET', '/state', null);
-            Object.assign(state, data);
-            const login = state.login || {};
+            const data = await homeyApi('GET', '/utilities', null);
+            utilityList = data.utilities || [];
+            const sel = $('utilitySelect');
+            sel.innerHTML = '';
+            for (const u of utilityList) {
+              const opt = document.createElement('option');
+              opt.value = u.id;
+              opt.textContent = u.name + (u.city ? ' · ' + u.city : '') + (u.supported ? '' : ' (' + t('utility.unverified') + ')');
+              sel.appendChild(opt);
+            }
+            sel.value = (state.config && state.config.utilityId) || data.current || '';
+            showUtilityHint();
+          } catch (err) {
+            showMessage($('plantMsg'), t('common.utilitiesFailed') + err.message, 'error');
+          }
+        }
+
+        function showUtilityHint() {
+          const sel = $('utilitySelect');
+          if (!sel) return;
+          const u = utilityList.find((x) => x.id === sel.value);
+          if (!u) { $('utilityHint').textContent = ''; return; }
+          const kind = u.loginType === 'plugin' ? 'KMD plugin-client' : 'Min Forsyning 2';
+          $('utilityHint').textContent = u.portalUrl + ' · ' + kind + (u.utilityCode ? ' · ' + u.utilityCode : '');
+          if (u.priceDkkPerKwh) $('price').placeholder = fmtNum(u.priceDkkPerKwh, 4);
+          if (u.bonusTemp != null) $('bonusTemp').placeholder = fmtNum(u.bonusTemp, 1);
+          if (u.penaltyTemp != null) $('penaltyTemp').placeholder = fmtNum(u.penaltyTemp, 1);
+          if (u.motivationDkkPerKwhPerK != null) $('motivation').placeholder = fmtNum(u.motivationDkkPerKwhPerK * 100, 1);
+          const parts = [];
+          if (u.priceDkkPerKwh) parts.push(t('price.tariff', { year: u.tariffYear, price: fmtNum(u.priceDkkPerKwh, 4) }));
+          if (u.bonusTemp != null && u.penaltyTemp != null) parts.push(t('price.band', { min: u.bonusTemp, max: u.penaltyTemp }));
+          $('tariffHint').textContent = parts.join(' · ');
+        }
+
+        function render() {
+          const c = state.config || {};
+          if (!utilityList.length) loadUtilities();
+          $('plant').value = c.plant || '';
+          $('utility').value = c.utility || '';
+          $('mitidUserId').value = c.mitidUserId || '';
+          $('price').value = c.priceDkkPerKwh ? c.priceDkkPerKwh : '';
+          $('bonusTemp').value = c.bonusTemp && c.bonusTemp !== 30 ? c.bonusTemp : '';
+          $('penaltyTemp').value = c.penaltyTemp && c.penaltyTemp !== 40 ? c.penaltyTemp : '';
+          $('motivation').value = c.motivationPctPerK ? c.motivationPctPerK : '';
+          $('notifyOtp').checked = c.notifyOtp !== false;
+
+          const st = state.status || {};
+          badge(st.state);
+          $('stateMessage').textContent = st.message || '–';
+          $('lastSync').textContent = fmtDate(state.lastSyncAt);
+
+          const snap = state.snapshot;
+          if (snap && snap.heat) {
+            $('dDay').textContent = fmtNum(snap.heat.kwhLastDay, 2) + ' kWh';
+            $('dMonth').textContent = fmtNum(snap.heat.kwhMonth, 1) + ' kWh';
+            $('dYear').textContent = fmtNum(snap.heat.kwhYear, 1) + ' kWh';
+            $('dReturn').textContent = snap.temps && snap.temps.returnTemp != null ? fmtNum(snap.temps.returnTemp, 1) + ' °C' : '–';
+            $('dataSince').textContent = snap.dataSince ? t('data.since', { month: snap.dataSince }) : '';
+          }
+
+          const login = state.login || {};
+          if (login.active) {
             if (login.otp) setChallenge('otp', login.otp);
             else if (login.qrSvgs) setChallenge('qr', login.qrSvgs);
-            else if (login.active) setChallenge('wait');
-
-            const st = state.status || {};
-            badge(st.state);
-            $('stateMessage').textContent = st.message || '';
-            $('lastSync').textContent = fmtDate(state.lastSyncAt);
-
-            if (!login.active && st.state === 'ok') {
-              stopPolling();
-              hideChallenge();
-              showMessage($('loginMsg'), 'Data hentet.', 'ok');
-              render();
-            } else if (!login.active && st.state === 'error') {
-              stopPolling();
-              hideChallenge();
-              showMessage($('loginMsg'), 'Fejl: ' + (st.message || 'ukendt'), 'error');
-            } else {
-              showMessage($('loginMsg'), st.message || 'Venter på MitID-appen…');
-            }
-          } catch (err) {
-            showMessage($('loginMsg'), err.message || String(err), 'error');
-            stopPolling();
+            else setChallenge('wait');
+            startPolling();
           }
-        }, 2000);
-      }
+        }
 
-      function stopPolling() {
-        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-      }
+        async function load() {
+          const data = await homeyApi('GET', '/state', null);
+          Object.assign(state, data);
+          if (data.config && data.config.uiLang && data.config.uiLang !== lang) {
+            applyLanguage(data.config.uiLang);
+            return;
+          }
+          render();
+        }
 
-      $('btnStart').addEventListener('click', async () => {
-        await post('/saveConfig', { mitidUserId: $('mitidUserId').value });
-        showMessage($('loginMsg'), 'Starter MitID…');
-        const res = await post('/loginStart');
-        if (!res.ok) { showMessage($('loginMsg'), 'Fejl: ' + res.error, 'error'); return; }
-        setChallenge('wait');
-        showMessage($('loginMsg'), 'Åbn MitID-appen nu.');
-        startPolling();
-        await load();
-      });
+        async function post(path, body) {
+          return homeyApi('POST', path, body || {});
+        }
 
-      $('btnCancel').addEventListener('click', async () => {
-        stopPolling();
-        hideChallenge();
-        await post('/loginCancel');
-        showMessage($('loginMsg'), 'Afbrudt');
-        await load();
-      });
+        async function startPolling() {
+          if (pollTimer) return;
+          pollTimer = setInterval(async () => {
+            try {
+              const data = await homeyApi('GET', '/state', null);
+              Object.assign(state, data);
+              const login = state.login || {};
+              if (login.otp) setChallenge('otp', login.otp);
+              else if (login.qrSvgs) setChallenge('qr', login.qrSvgs);
+              else if (login.active) setChallenge('wait');
 
-      $('btnSaveUtility').addEventListener('click', async () => {
-        const sel = $('utilitySelect');
-        await post('/saveConfig', { utilityId: sel.value });
-        showMessage($('plantMsg'), 'Gemt: ' + ((sel.selectedOptions[0] || {}).textContent || sel.value), 'ok');
-        await load();
-        await loadUtilities();
-      });
+              const st = state.status || {};
+              badge(st.state);
+              $('stateMessage').textContent = st.message || '';
+              $('lastSync').textContent = fmtDate(state.lastSyncAt);
 
-      $('utilitySelect').addEventListener('change', showUtilityHint);
+              if (!login.active && st.state === 'ok') {
+                stopPolling();
+                hideChallenge();
+                showMessage($('loginMsg'), t('login.done'), 'ok');
+                render();
+              } else if (!login.active && st.state === 'error') {
+                stopPolling();
+                hideChallenge();
+                showMessage($('loginMsg'), t('login.error') + (st.message || '?'), 'error');
+              } else {
+                showMessage($('loginMsg'), st.message || t('login.waiting'));
+              }
+            } catch (err) {
+              showMessage($('loginMsg'), err.message || String(err), 'error');
+              stopPolling();
+            }
+          }, 2000);
+        }
 
-      $('btnSaveManual').addEventListener('click', async () => {
-        await post('/saveConfig', { utilityId: '', plant: $('plant').value, utility: $('utility').value });
-        showMessage($('plantMsg'), 'Manuel plant/utility gemt', 'ok');
-        await load();
-      });
+        function stopPolling() {
+          if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        }
 
-      $('btnSavePrices').addEventListener('click', async () => {
-        await post('/saveConfig', {
-          priceDkkPerKwh: $('price').value,
-          bonusTemp: $('bonusTemp').value,
-          penaltyTemp: $('penaltyTemp').value,
-          motivationPctPerK: $('motivation').value,
-          notifyOtp: $('notifyOtp').checked,
+        $('uiLang').addEventListener('change', async () => {
+          const next = $('uiLang').value;
+          applyLanguage(next);
+          try {
+            await post('/saveConfig', { uiLang: next });
+          } catch (err) {
+            /* language is cosmetic; ignore save errors */
+          }
         });
-        showMessage($('priceMsg'), 'Gemt', 'ok');
-        await load();
-      });
 
-      $('btnSession').addEventListener('click', async () => {
-        try {
-          const res = await post('/saveSession', { cookies: $('cookies').value });
-          showMessage($('sessionMsg'), 'Session gemt (' + res.saved + ' cookies)', 'ok');
-          $('cookies').value = '';
+        $('btnStart').addEventListener('click', async () => {
+          await post('/saveConfig', { mitidUserId: $('mitidUserId').value });
+          showMessage($('loginMsg'), t('login.starting'));
+          const res = await post('/loginStart');
+          if (!res.ok) { showMessage($('loginMsg'), t('login.error') + res.error, 'error'); return; }
+          setChallenge('wait');
+          showMessage($('loginMsg'), t('login.openApp'));
+          startPolling();
           await load();
-        } catch (err) { showMessage($('sessionMsg'), err.message, 'error'); }
-      });
+        });
 
-      $('btnClear').addEventListener('click', async () => {
-        await post('/clearSession');
-        showMessage($('sessionMsg'), 'Session ryddet', 'ok');
-        await load();
-      });
+        $('btnCancel').addEventListener('click', async () => {
+          stopPolling();
+          hideChallenge();
+          await post('/loginCancel');
+          showMessage($('loginMsg'), t('login.cancelled'));
+          await load();
+        });
 
-      $('btnTest').addEventListener('click', async () => {
-        showMessage($('sessionMsg'), 'Tester…');
-        const res = await post('/testSession');
-        showMessage($('sessionMsg'), res.ok ? 'Login OK, målere: ' + res.meterCount : 'Fejl: ' + res.error, res.ok ? 'ok' : 'error');
-      });
+        $('btnSaveUtility').addEventListener('click', async () => {
+          const sel = $('utilitySelect');
+          await post('/saveConfig', { utilityId: sel.value });
+          showMessage($('plantMsg'), t('utility.saved', { name: (sel.selectedOptions[0] || {}).textContent || sel.value }), 'ok');
+          await load();
+          await loadUtilities();
+        });
 
-      load().catch((err) => showMessage($('statusMsg'), 'Kunne ikke hente status: ' + err.message, 'error'));
+        $('utilitySelect').addEventListener('change', showUtilityHint);
+
+        $('btnSaveManual').addEventListener('click', async () => {
+          await post('/saveConfig', { utilityId: '', plant: $('plant').value, utility: $('utility').value });
+          showMessage($('plantMsg'), t('utility.savedManual'), 'ok');
+          await load();
+        });
+
+        $('btnSavePrices').addEventListener('click', async () => {
+          await post('/saveConfig', {
+            priceDkkPerKwh: $('price').value || 0,
+            bonusTemp: $('bonusTemp').value || 0,
+            penaltyTemp: $('penaltyTemp').value || 0,
+            motivationPctPerK: $('motivation').value || 0,
+            notifyOtp: $('notifyOtp').checked,
+          });
+          showMessage($('priceMsg'), t('price.saved'), 'ok');
+          await load();
+        });
+
+        $('btnSession').addEventListener('click', async () => {
+          try {
+            const res = await post('/saveSession', { cookies: $('cookies').value });
+            showMessage($('sessionMsg'), t('session.saved', { count: res.saved }), 'ok');
+            $('cookies').value = '';
+            await load();
+          } catch (err) {
+            showMessage($('sessionMsg'), err.message, 'error');
+          }
+        });
+
+        $('btnClear').addEventListener('click', async () => {
+          await post('/clearSession');
+          showMessage($('sessionMsg'), t('session.cleared'), 'ok');
+          await load();
+        });
+
+        $('btnTest').addEventListener('click', async () => {
+          showMessage($('sessionMsg'), t('common.testing'));
+          const res = await post('/testSession');
+          showMessage($('sessionMsg'), res.ok ? 'Login OK' : t('login.error') + res.error, res.ok ? 'ok' : 'error');
+        });
+
+        const initial = (state.config && state.config.uiLang) || 'da';
+        applyLanguage(initial);
+        load().catch((err) => showMessage($('statusMsg'), t('common.getStateFailed') + err.message, 'error'));
       };
     </script>
   </body>

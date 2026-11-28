@@ -79,6 +79,7 @@ module.exports = {
   async saveConfig({ homey, body }) {
     const patch = body || {};
     const clean = {};
+    if (patch.uiLang != null) clean.uiLang = ['da', 'en'].includes(String(patch.uiLang)) ? String(patch.uiLang) : 'da';
     if (patch.utilityId != null) clean.utilityId = String(patch.utilityId).trim();
     if (patch.portalUrl != null) clean.portalUrl = String(patch.portalUrl).trim();
     if (patch.plant != null) clean.plant = String(patch.plant).trim();
