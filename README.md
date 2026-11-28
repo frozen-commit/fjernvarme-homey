@@ -52,6 +52,21 @@ The settings view draws the result as a daily bar chart (30 / 90 / 365 days) wit
 totals, average and maximum, so the curve does not depend on how often you sync.
 Only days with a non-zero reading are stored.
 
+## Dashboard widget
+
+The same history is available as a Homey **dashboard widget**
+(`widgets/history`), which bypasses the Insights limitation entirely: the widget
+calls its own API and draws the bars itself.
+
+* `app.json` → `widgets.history` declares name, height and API route. The
+  `widgets` key is an object keyed by widget id, not an array.
+* `widgets/history/api.js` returns `snapshot.history` from the app.
+* `widgets/history/public/index.html` renders the chart with the Homey widget CSS
+  variables (`.homey-widget`, `--homey-su-*`, `--homey-color-blue`).
+* `preview-light.png` / `preview-dark.png` are required for the widget gallery.
+
+Widgets need `compatibility` `>=12.3.0` and are not supported on Homey Cloud.
+
 ## Settings
 
 The settings view is **Danish by default** with a language switch (Dansk /
