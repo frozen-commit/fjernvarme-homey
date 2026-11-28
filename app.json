@@ -1,10 +1,16 @@
 {
   "id": "dk.fjernvarme",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "sdk": 3,
   "compatibility": ">=12.3.0",
-  "name": "Fjernvarme DK",
-  "description": "Fjernvarme fra danske forsyningsselskaber (KMD Min Forsyning 2)",
+  "name": {
+    "en": "Fjernvarme DK",
+    "da": "Fjernvarme DK"
+  },
+  "description": {
+    "en": "District heating from Danish utilities (KMD Min Forsyning 2)",
+    "da": "Fjernvarme fra danske forsyningsselskaber (KMD Min Forsyning 2)"
+  },
   "category": "energy",
   "brandColor": "#0F766E",
   "permissions": [],
@@ -67,7 +73,10 @@
   "drivers": [
     {
       "id": "fjernvarme",
-      "name": "Fjernvarme",
+      "name": {
+        "en": "Fjernvarme",
+        "da": "Fjernvarme"
+      },
       "images": {
         "small": "/drivers/fjernvarme/assets/images/small.png",
         "large": "/drivers/fjernvarme/assets/images/large.png",
@@ -120,7 +129,10 @@
   "capabilities": {
     "fjernvarme_kwh_day": {
       "type": "number",
-      "title": "Latest day (kWh)",
+      "title": {
+        "en": "Latest day",
+        "da": "Seneste døgn"
+      },
       "units": "kWh",
       "decimals": 2,
       "min": 0,
@@ -132,7 +144,10 @@
     },
     "fjernvarme_kwh_month": {
       "type": "number",
-      "title": "This month (kWh)",
+      "title": {
+        "en": "This month",
+        "da": "Denne måned"
+      },
       "units": "kWh",
       "decimals": 1,
       "min": 0,
@@ -144,7 +159,10 @@
     },
     "fjernvarme_kwh_year": {
       "type": "number",
-      "title": "Year to date (kWh)",
+      "title": {
+        "en": "Year to date",
+        "da": "År til dato"
+      },
       "units": "kWh",
       "decimals": 1,
       "min": 0,
@@ -156,7 +174,10 @@
     },
     "fjernvarme_forward_temp": {
       "type": "number",
-      "title": "Flow temperature",
+      "title": {
+        "en": "Flow temperature",
+        "da": "Fremløbstemperatur"
+      },
       "units": "°C",
       "decimals": 1,
       "min": -40,
@@ -169,7 +190,10 @@
     },
     "fjernvarme_expected_return_temp": {
       "type": "number",
-      "title": "Expected return temperature",
+      "title": {
+        "en": "Expected return temperature",
+        "da": "Forventet returtemperatur"
+      },
       "units": "°C",
       "decimals": 1,
       "min": 0,
@@ -181,7 +205,10 @@
     },
     "fjernvarme_cooling": {
       "type": "number",
-      "title": "Cooling",
+      "title": {
+        "en": "Cooling",
+        "da": "Afkøling"
+      },
       "units": "°C",
       "decimals": 1,
       "min": 0,
@@ -194,7 +221,10 @@
     },
     "fjernvarme_balance": {
       "type": "number",
-      "title": "Balance",
+      "title": {
+        "en": "Balance",
+        "da": "Saldo"
+      },
       "units": "DKK",
       "decimals": 2,
       "getable": true,
@@ -204,14 +234,20 @@
     },
     "fjernvarme_last_sync": {
       "type": "string",
-      "title": "Last synced",
+      "title": {
+        "en": "Last synced",
+        "da": "Sidst synkroniseret"
+      },
       "getable": true,
       "setable": false,
       "uiComponent": null
     },
     "fjernvarme_price": {
       "type": "number",
-      "title": "Heat price (øre/kWh)",
+      "title": {
+        "en": "Heat price (øre/kWh)",
+        "da": "Varmepris (øre/kWh)"
+      },
       "units": "øre",
       "decimals": 1,
       "min": 0,
@@ -222,7 +258,10 @@
     },
     "fjernvarme_cost_day": {
       "type": "number",
-      "title": "Cost latest day",
+      "title": {
+        "en": "Cost latest day",
+        "da": "Pris seneste døgn"
+      },
       "units": "DKK",
       "decimals": 2,
       "min": 0,
@@ -234,7 +273,10 @@
     },
     "fjernvarme_cost_month": {
       "type": "number",
-      "title": "Cost month to date",
+      "title": {
+        "en": "Cost month to date",
+        "da": "Pris denne måned"
+      },
       "units": "DKK",
       "decimals": 2,
       "min": 0,
@@ -246,7 +288,10 @@
     },
     "fjernvarme_motivation": {
       "type": "number",
-      "title": "Cooling bonus (øre/kWh)",
+      "title": {
+        "en": "Cooling bonus (øre/kWh)",
+        "da": "Afkølingsbonus (øre/kWh)"
+      },
       "units": "øre",
       "decimals": 1,
       "getable": true,
@@ -256,7 +301,10 @@
     },
     "fjernvarme_price_effective": {
       "type": "number",
-      "title": "Your price (øre/kWh)",
+      "title": {
+        "en": "Your price (øre/kWh)",
+        "da": "Din pris (øre/kWh)"
+      },
       "units": "øre",
       "decimals": 1,
       "min": 0,
@@ -270,30 +318,45 @@
     "triggers": [
       {
         "id": "sync_completed",
-        "title": "Data was synced",
+        "title": {
+          "en": "Data was synced",
+          "da": "Data blev hentet"
+        },
         "tokens": [
           {
             "name": "kwh_day",
             "type": "number",
-            "title": "Latest day (kWh)",
+            "title": {
+              "en": "Latest day (kWh)",
+              "da": "Seneste døgn (kWh)"
+            },
             "example": 12.4
           },
           {
             "name": "return_temp",
             "type": "number",
-            "title": "Return temperature (°C)",
+            "title": {
+              "en": "Return temperature (°C)",
+              "da": "Returtemperatur (°C)"
+            },
             "example": 34.2
           }
         ]
       },
       {
         "id": "sync_failed",
-        "title": "Sync failed",
+        "title": {
+          "en": "Sync failed",
+          "da": "Sync fejlede"
+        },
         "tokens": [
           {
             "name": "error",
             "type": "string",
-            "title": "Error",
+            "title": {
+              "en": "Error",
+              "da": "Fejl"
+            },
             "example": "Login session expired"
           }
         ]
@@ -302,7 +365,10 @@
     "actions": [
       {
         "id": "sync_now",
-        "title": "Sync now"
+        "title": {
+          "en": "Sync now",
+          "da": "Synk nu"
+        }
       }
     ]
   },
