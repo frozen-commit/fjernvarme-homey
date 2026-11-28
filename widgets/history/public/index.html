@@ -54,6 +54,9 @@
       .chart-wrap { flex: 1 1 auto; min-height: 120px; }
       #chart { width: 100%; height: 100%; display: block; overflow: visible; }
       #chart rect { fill: var(--homey-color-blue, var(--accent, #0f766e)); }
+      #chart .bar { opacity: 0.85; cursor: pointer; }
+      #chart.has-selection .bar:not(.selected) { opacity: 0.35; }
+      #chart .bar.selected { opacity: 1; }
       .foot { opacity: 0.8; }
       .empty {
         display: flex;
@@ -68,6 +71,7 @@
       let all = [];
       // 'mtd' = this month, 'ytd' = this year, 'all' = everything KMD has.
       let range = 'all';
+      let baseCaption = '';
       let HomeyApi = null;
 
       function onHomeyReady(Homey) {
@@ -146,6 +150,7 @@
         const height = svg.clientHeight || 150;
         const pad = 2;
         const max = points.reduce((best, point) => Math.max(best, Number(point.kwh) || 0), 1);
+        const total = points.reduce((sum, point) => sum + (Number(point.kwh) || 0), 0);
         const slot = (width - pad * 2) / points.length;
         const barWidth = Math.max(slot - 0.8, 0.7);
         let markup = '';
@@ -156,12 +161,23 @@
           const y = height - pad - barHeight;
           markup +=
             '<g><title>' + fmtDay(point.date) + ': ' + fmt(value, 1) + ' kWh</title>' +
-            '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) +
+            '<rect class="bar" data-date="' + point.date + '" data-kwh="' + value + '"' +
+            ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) +
             '" height="' + barHeight.toFixed(1) + '" rx="1"></rect></g>';
         });
-        svg.innerHTML = markup;
 
-        const total = points.reduce((sum, point) => sum + (Number(point.kwh) || 0), 0);
+        // thin average line on top of the bars
+        const average = total / points.length;
+        const averageY = height - pad - Math.max((average / max) * (height - pad * 2), 0);
+        markup +=
+          '<line x1="' + pad + '" y1="' + averageY.toFixed(1) + '" x2="' + (width - pad) +
+          '" y2="' + averageY.toFixed(1) + '" stroke="currentColor" stroke-width="1"' +
+          ' stroke-dasharray="3,3" opacity="0.6"></line>';
+        svg.innerHTML = markup;
+        // `total` is used by the average line, so it must exist before the markup
+        // is written; it is recomputed below for the caption.
+        attachBarClicks(svg);
+
         const label = range === 'mtd' ? 'Denne måned · ' : range === 'ytd' ? 'År til dato · ' : '';
         document.getElementById('stats').textContent =
           label + points.length + ' dage · ' + fmt(total, 0) + ' kWh · gns. ' + fmt(total / points.length, 1) + ' kWh';
@@ -169,9 +185,28 @@
         const fetchedText = fetched
           ? String(fetched.getDate()).padStart(2, '0') + '/' + String(fetched.getMonth() + 1).padStart(2, '0') + '/' + fetched.getFullYear()
           : '';
-        document.getElementById('foot').textContent =
+        baseCaption =
           fmtDay(points[0].date) + ' – ' + fmtDay(points[points.length - 1].date) + ' · maks ' + fmt(max, 0) + ' kWh' +
           (fetchedText ? ' · hentet ' + fetchedText : '');
+        document.getElementById('foot').textContent = baseCaption;
+      }
+
+      /** Tap a bar to read that day; the SVG <title> only works with a mouse. */
+      function attachBarClicks(svg) {
+        for (const rect of svg.querySelectorAll('.bar')) {
+          rect.addEventListener('click', () => {
+            const wasSelected = rect.classList.contains('selected');
+            for (const other of svg.querySelectorAll('.bar')) other.classList.remove('selected');
+            svg.classList.toggle('has-selection', !wasSelected);
+            if (wasSelected) {
+              document.getElementById('foot').textContent = baseCaption;
+              return;
+            }
+            rect.classList.add('selected');
+            document.getElementById('foot').textContent =
+              fmtDay(rect.getAttribute('data-date')) + ': ' + fmt(rect.getAttribute('data-kwh'), 1) + ' kWh';
+          });
+        }
       }
 
       window.addEventListener('resize', () => draw({}));

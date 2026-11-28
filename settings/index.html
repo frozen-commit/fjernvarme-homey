@@ -95,6 +95,9 @@
       .switch { display: flex; align-items: center; gap: 10px; }
       .switch input { width: auto; }
       details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+      #chart .bar { cursor: pointer; }
+      #chart.has-selection .bar:not(.selected) { opacity: 0.35; }
+      #chart .bar.selected { opacity: 1; }
       .hidden { display: none !important; }
       .lang { display: flex; justify-content: flex-end; margin-bottom: 8px; }
       .lang select { width: auto; padding: 6px 10px; font-size: 13px; }
@@ -739,6 +742,7 @@
         });
 
         let histRange = 'all'; // 'mtd' | 'ytd' | 'all'
+        let histCaption = '';
 
         /** First day of the current month / year, or null for everything. */
         function histCutoff(mode) {
@@ -776,23 +780,46 @@
             const height = Math.max((value / max) * (H - pad * 2), 0.8);
             const x = pad + index * slot;
             const y = H - pad - height;
-            const label = point.date + ': ' + fmtNum(value, 1) + ' kWh';
+            const caption = fmtDay(point.date) + ': ' + fmtNum(value, 1) + ' kWh';
             markup +=
-              '<g><title>' + label + '</title><rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) +
+              '<g><title>' + caption + '</title><rect class="bar" data-date="' + point.date +
+              '" data-kwh="' + value + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) +
               '" width="' + barWidth.toFixed(1) + '" height="' + height.toFixed(1) +
               '" rx="1" fill="var(--accent)" opacity="0.85"></rect></g>';
           });
-          svg.innerHTML = markup;
 
           const total = points.reduce((sum, p) => sum + (Number(p.kwh) || 0), 0);
+          const averageY = H - pad - Math.max((total / points.length / max) * (H - pad * 2), 0);
+          markup +=
+            '<line x1="' + pad + '" y1="' + averageY.toFixed(1) + '" x2="' + (W - pad) +
+            '" y2="' + averageY.toFixed(1) + '" stroke="currentColor" stroke-width="1"' +
+            ' stroke-dasharray="3,3" opacity="0.6"></line>';
+          svg.innerHTML = markup;
+
           $('histStats').textContent =
             t('history.days', { n: points.length }) + ' · ' + fmtNum(total, 0) + ' kWh · ' +
             t('history.avg') + ' ' + fmtNum(total / points.length, 1) + ' kWh';
-          $('histRange').textContent = t('history.range', {
+          histCaption = t('history.range', {
             from: fmtDay(points[0].date),
             to: fmtDay(points[points.length - 1].date),
             max: fmtNum(max, 0),
           });
+          $('histRange').textContent = histCaption;
+
+          for (const rect of svg.querySelectorAll('.bar')) {
+            rect.addEventListener('click', () => {
+              const wasSelected = rect.classList.contains('selected');
+              for (const other of svg.querySelectorAll('.bar')) other.classList.remove('selected');
+              svg.classList.toggle('has-selection', !wasSelected);
+              if (wasSelected) {
+                $('histRange').textContent = histCaption;
+                return;
+              }
+              rect.classList.add('selected');
+              $('histRange').textContent =
+                fmtDay(rect.getAttribute('data-date')) + ': ' + fmtNum(rect.getAttribute('data-kwh'), 1) + ' kWh';
+            });
+          }
         }
 
         for (const button of document.querySelectorAll('.hist-range')) {
