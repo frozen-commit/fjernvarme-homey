@@ -119,7 +119,19 @@ module.exports = class FjernvarmeApp extends Homey.App {
 
   async startLogin() {
     if (!this.config.mitidUserId) throw new Error('MitID Bruger-ID mangler i indstillingerne');
-    if (this._login && this._login.stage === 'waiting') return this.loginState;
+    // Only one MitID session at a time. Starting a second one while the first is
+    // awaiting approval makes MitID deliver the approval to the wrong session,
+    // which surfaces as "M2 verification failed".
+    if (this._login && !this._syncing) {
+      const age = Date.now() - (this._loginStartedAt || 0);
+      if (age < 5 * 60 * 1000) {
+        this.log('startLogin: en session er allerede aktiv, genbruger den');
+        return this.loginState;
+      }
+      this.log('startLogin: forrige session er for gammel, starter en ny');
+      this._stopPolling();
+      this._login = null;
+    }
 
     this._setStatus({ state: 'syncing', message: 'Starter MitID-login…' });
     const login = await this._resolveLogin();
@@ -133,6 +145,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
     this._lastLogin = login;
     await session.start();
     this._login = session;
+    this._loginStartedAt = Date.now();
     this._otpNotified = null;
     this._qrSvgs = null;
     this._setStatus({ state: 'awaiting_mitid', message: 'Åbn MitID-appen og godkend' });
@@ -208,6 +221,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
       const { accessToken, jar } = await this._login.complete();
       this.setJar(jar);
       this._login = null;
+      this._loginStartedAt = 0;
       const snapshot = await runSync({
         token: accessToken,
         jar,
@@ -219,6 +233,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
       return snapshot;
     } catch (err) {
       this._login = null;
+      this._loginStartedAt = 0;
       this._setStatus({ state: 'error', message: err.message });
       await this._triggerFailed(err.message);
       throw err;
