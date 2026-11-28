@@ -48,10 +48,15 @@ module.exports = class FjernvarmeDevice extends Homey.Device {
     const circulation = snapshot.circulation || {};
     await set('meter_water', round(circulation.m3Year != null ? circulation.m3Year : water.m3Year, 3));
     const econ = snapshot.economy || {};
-    await set('fjernvarme_price', round(econ.priceDkkPerKwh, 4));
+    // Shown in oere per kWh: 0.725 kr./kWh -> 72.5 oere, 0.042 -> 4.2 oere.
+    await set('fjernvarme_price', econ.priceDkkPerKwh == null ? null : round(econ.priceDkkPerKwh * 100, 1));
     await set('fjernvarme_cost_day', round(econ.costDay, 2));
     await set('fjernvarme_cost_month', round(econ.costMonth, 2));
-    await set('fjernvarme_motivation', econ.motivationDkkPerKwh == null ? null : econ.motivationDkkPerKwh);
+    await set('fjernvarme_motivation', econ.motivationDkkPerKwh == null ? null : round(econ.motivationDkkPerKwh * 100, 1));
+    await set(
+      'fjernvarme_price_effective',
+      econ.effectivePriceDkkPerKwh == null ? null : round(econ.effectivePriceDkkPerKwh * 100, 1),
+    );
     await set('fjernvarme_balance', round(snapshot.balance && (snapshot.balance.Balance ?? snapshot.balance.balance), 2));
     // Danish, human readable timestamp instead of the raw ISO string.
     let synced = snapshot.fetchedAt;

@@ -1,6 +1,6 @@
 {
   "id": "dk.fjernvarme",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "sdk": 3,
   "compatibility": ">=12.0.0",
   "name": "Fjernvarme DK",
@@ -88,6 +88,7 @@
         "fjernvarme_price",
         "fjernvarme_cost_day",
         "fjernvarme_cost_month",
+        "fjernvarme_price_effective",
         "fjernvarme_motivation"
       ],
       "pair": [
@@ -105,10 +106,13 @@
       ],
       "capabilitiesOptions": {
         "fjernvarme_price": {
-          "decimals": 4
+          "decimals": 1
         },
         "fjernvarme_motivation": {
-          "decimals": 4
+          "decimals": 1
+        },
+        "fjernvarme_price_effective": {
+          "decimals": 1
         }
       }
     }
@@ -207,9 +211,9 @@
     },
     "fjernvarme_price": {
       "type": "number",
-      "title": "Heat price (DKK/kWh)",
-      "units": "DKK",
-      "decimals": 4,
+      "title": "Heat price (oere/kWh)",
+      "units": "oere",
+      "decimals": 1,
       "min": 0,
       "getable": true,
       "setable": false,
@@ -242,13 +246,24 @@
     },
     "fjernvarme_motivation": {
       "type": "number",
-      "title": "Cooling bonus/penalty (DKK/kWh)",
-      "units": "DKK",
-      "decimals": 4,
+      "title": "Cooling bonus (oere/kWh)",
+      "units": "oere",
+      "decimals": 1,
       "getable": true,
       "setable": false,
       "uiComponent": "sensor",
       "insights": false
+    },
+    "fjernvarme_price_effective": {
+      "type": "number",
+      "title": "Your price (oere/kWh)",
+      "units": "oere",
+      "decimals": 1,
+      "min": 0,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true
     }
   },
   "flow": {

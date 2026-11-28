@@ -157,6 +157,7 @@
         <dt data-i18n="data.month">Denne måned</dt><dd id="dMonth">–</dd>
         <dt data-i18n="data.year">År til dato</dt><dd id="dYear">–</dd>
         <dt data-i18n="data.returnTemp">Returtemperatur</dt><dd id="dReturn">–</dd>
+        <dt data-i18n="data.yourPrice">Din pris</dt><dd id="dPrice">–</dd>
         <dt></dt><dd id="dataSince" class="hint"></dd>
       </div>
     </div>
@@ -189,10 +190,10 @@
       <h2 data-i18n="price.title">Priser og afkøling</h2>
       <div id="tariffHint" class="hint" style="margin-bottom:10px"></div>
       <div class="row">
-        <div><label for="price" data-i18n="price.kwh">Varmepris (kr./kWh)</label><input id="price" type="number" step="0.0001" /></div>
+        <div><label for="price" data-i18n="price.kwh">Varmepris (&oslash;re/kWh)</label><input id="price" type="number" step="0.1" /></div>
         <div><label for="bonusTemp" data-i18n="price.bonus">Bonus under (°C)</label><input id="bonusTemp" type="number" step="0.5" /></div>
         <div><label for="penaltyTemp" data-i18n="price.penalty">Gebyr over (°C)</label><input id="penaltyTemp" type="number" step="0.5" /></div>
-        <div><label for="motivation" data-i18n="price.motivation">Motivation (%/°C)</label><input id="motivation" type="number" step="0.1" /></div>
+        <div><label for="motivation" data-i18n="price.motivation">Motivation (&oslash;re/&deg;C)</label><input id="motivation" type="number" step="0.1" /></div>
       </div>
       <div class="hint" style="margin-top:6px" data-i18n="price.emptyHint">Tomme felter betyder at værkets takst bruges.</div>
       <div class="switch" style="margin-top:12px">
@@ -255,6 +256,7 @@
           'data.month': 'Denne måned',
           'data.year': 'År til dato',
           'data.returnTemp': 'Returtemperatur',
+          'data.yourPrice': 'Din pris',
           'data.since': 'KMD har data fra {month}, tidligere måneder er tomme.',
           'utility.title': 'Forsyningsselskab',
           'utility.select': 'Vælg dit fjernvarmeværk',
@@ -266,15 +268,18 @@
           'utility.savedManual': 'Manuel plant/utility gemt',
           'utility.unverified': 'ikke verificeret',
           'price.title': 'Priser og afkøling',
-          'price.kwh': 'Varmepris (kr./kWh)',
+          'price.kwh': 'Varmepris (\u00f8re/kWh)',
           'price.bonus': 'Bonus under (°C)',
           'price.penalty': 'Gebyr over (°C)',
-          'price.motivation': 'Motivation (%/°C)',
+          'price.motivation': 'Motivation (øre/°C)',
           'price.emptyHint': 'Tomme felter betyder at værkets takst bruges.',
+          'unit.oere': '\u00f8re',
+          'price.rebate': 'rabat {value} \u00f8re',
+          'price.surcharge': 'gebyr {value} \u00f8re',
           'price.notify': 'Send MitID-koden som push-notifikation',
           'price.save': 'Gem',
           'price.saved': 'Gemt',
-          'price.tariff': 'Takst {year}: {price} kr./kWh',
+          'price.tariff': 'Takst {year}: {price} \u00f8re/kWh',
           'price.band': 'neutralt retur {min}-{max} °C',
           'session.advanced': 'Avanceret: gem en browser-session i stedet for MitID',
           'session.hint': 'Kun til fejlfinding. KMD udsteder normalt ikke tokens fra en eksisterende session.',
@@ -319,6 +324,7 @@
           'data.month': 'This month',
           'data.year': 'Year to date',
           'data.returnTemp': 'Return temperature',
+          'data.yourPrice': 'Your price',
           'data.since': 'KMD has data from {month}; earlier months are empty.',
           'utility.title': 'Utility company',
           'utility.select': 'Choose your district heating utility',
@@ -330,15 +336,18 @@
           'utility.savedManual': 'Manual plant/utility saved',
           'utility.unverified': 'unverified',
           'price.title': 'Prices and cooling',
-          'price.kwh': 'Heat price (DKK/kWh)',
+          'price.kwh': 'Heat price (oere/kWh)',
           'price.bonus': 'Bonus below (°C)',
           'price.penalty': 'Penalty above (°C)',
-          'price.motivation': 'Incentive (%/°C)',
+          'price.motivation': 'Incentive (oere/°C)',
           'price.emptyHint': 'Empty fields mean the utility tariff is used.',
+          'unit.oere': 'oere',
+          'price.rebate': 'discount {value} oere',
+          'price.surcharge': 'surcharge {value} oere',
           'price.notify': 'Send the MitID code as a push notification',
           'price.save': 'Save',
           'price.saved': 'Saved',
-          'price.tariff': 'Tariff {year}: {price} DKK/kWh',
+          'price.tariff': 'Tariff {year}: {price} oere/kWh',
           'price.band': 'neutral return {min}-{max} °C',
           'session.advanced': 'Advanced: store a browser session instead of MitID',
           'session.hint': 'Diagnostics only. KMD normally does not issue tokens from an existing session.',
@@ -464,12 +473,12 @@
           if (!u) { $('utilityHint').textContent = ''; return; }
           const kind = u.loginType === 'plugin' ? 'KMD plugin-client' : 'Min Forsyning 2';
           $('utilityHint').textContent = u.portalUrl + ' · ' + kind + (u.utilityCode ? ' · ' + u.utilityCode : '');
-          if (u.priceDkkPerKwh) $('price').placeholder = fmtNum(u.priceDkkPerKwh, 4);
+          if (u.priceDkkPerKwh) $('price').placeholder = fmtNum(u.priceDkkPerKwh * 100, 1);
           if (u.bonusTemp != null) $('bonusTemp').placeholder = fmtNum(u.bonusTemp, 1);
           if (u.penaltyTemp != null) $('penaltyTemp').placeholder = fmtNum(u.penaltyTemp, 1);
           if (u.motivationDkkPerKwhPerK != null) $('motivation').placeholder = fmtNum(u.motivationDkkPerKwhPerK * 100, 1);
           const parts = [];
-          if (u.priceDkkPerKwh) parts.push(t('price.tariff', { year: u.tariffYear, price: fmtNum(u.priceDkkPerKwh, 4) }));
+          if (u.priceDkkPerKwh) parts.push(t('price.tariff', { year: u.tariffYear, price: fmtNum(u.priceDkkPerKwh * 100, 1) }));
           if (u.bonusTemp != null && u.penaltyTemp != null) parts.push(t('price.band', { min: u.bonusTemp, max: u.penaltyTemp }));
           $('tariffHint').textContent = parts.join(' · ');
         }
@@ -480,7 +489,7 @@
           $('plant').value = c.plant || '';
           $('utility').value = c.utility || '';
           $('mitidUserId').value = c.mitidUserId || '';
-          $('price').value = c.priceDkkPerKwh ? c.priceDkkPerKwh : '';
+          $('price').value = c.priceDkkPerKwh ? Number((c.priceDkkPerKwh * 100).toFixed(1)) : '';
           $('bonusTemp').value = c.bonusTemp && c.bonusTemp !== 30 ? c.bonusTemp : '';
           $('penaltyTemp').value = c.penaltyTemp && c.penaltyTemp !== 40 ? c.penaltyTemp : '';
           $('motivation').value = c.motivationPctPerK ? c.motivationPctPerK : '';
@@ -498,6 +507,18 @@
             $('dYear').textContent = fmtNum(snap.heat.kwhYear, 1) + ' kWh';
             $('dReturn').textContent = snap.temps && snap.temps.returnTemp != null ? fmtNum(snap.temps.returnTemp, 1) + ' °C' : '–';
             $('dataSince').textContent = snap.dataSince ? t('data.since', { month: snap.dataSince }) : '';
+
+          const econ = snap.economy || {};
+          if (econ.effectivePriceDkkPerKwh != null) {
+            const eff = fmtNum(econ.effectivePriceDkkPerKwh * 100, 1) + ' ' + t('unit.oere') + '/kWh';
+            const mot = econ.motivationDkkPerKwh;
+            const note = mot == null || !Number.isFinite(Number(mot)) || Number(mot) === 0
+              ? ''
+              : ' \u00b7 ' + (Number(mot) > 0
+                ? t('price.rebate', { value: fmtNum(Math.abs(mot) * 100, 1) })
+                : t('price.surcharge', { value: fmtNum(Math.abs(mot) * 100, 1) }));
+            $('dPrice').textContent = eff + note;
+          }
           }
 
           const login = state.login || {};
@@ -609,7 +630,7 @@
 
         $('btnSavePrices').addEventListener('click', async () => {
           await post('/saveConfig', {
-            priceDkkPerKwh: $('price').value || 0,
+            priceDkkPerKwh: $('price').value ? Number($('price').value) / 100 : 0,
             bonusTemp: $('bonusTemp').value || 0,
             penaltyTemp: $('penaltyTemp').value || 0,
             motivationPctPerK: $('motivation').value || 0,

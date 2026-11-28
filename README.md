@@ -20,10 +20,11 @@ portal through KMD's Easy Energy / Min Forsyning 2 platform.
 | `fjernvarme_cooling` | Flow − return (°C) |
 | `fjernvarme_balance` | Balance on the account (DKK) |
 | `meter_water` | Circulating water year to date (m³) |
-| `fjernvarme_price` | Heat price from the utility tariff (DKK/kWh) |
+| `fjernvarme_price` | Heat price from the utility tariff (øre/kWh) |
+| `fjernvarme_price_effective` | What you actually pay: tariff minus the cooling bonus (øre/kWh) |
 | `fjernvarme_cost_day` | Cost for the latest day (DKK) |
 | `fjernvarme_cost_month` | Cost month to date (DKK) |
-| `fjernvarme_motivation` | Cooling bonus (+) or penalty (−) (DKK/kWh) |
+| `fjernvarme_motivation` | Cooling bonus, positive, or penalty, negative (øre/kWh) |
 | `fjernvarme_last_sync` | When data was last fetched |
 
 Cooling economics follow the utility's published tariff: a heat price per kWh, a
