@@ -148,6 +148,7 @@
         <dt>Denne måned</dt><dd id="dMonth">–</dd>
         <dt>År til dato</dt><dd id="dYear">–</dd>
         <dt>Returtemperatur</dt><dd id="dReturn">–</dd>
+        <dt></dt><dd id="dataSince" class="hint"></dd>
       </div>
     </div>
 
@@ -321,6 +322,8 @@
           $('dYear').textContent = snap.heat.kwhYear == null ? '–' : snap.heat.kwhYear.toFixed(1) + ' kWh';
           const t = (snap.temps && snap.temps.returnTemp);
           $('dReturn').textContent = t == null ? '–' : t.toFixed(1) + ' °C';
+          const since = snap.dataSince ? 'KMD har data fra ' + snap.dataSince + ', tidligere måneder er tomme.' : '';
+          $('dataSince').textContent = since;
         }
 
         const login = state.login || {};
