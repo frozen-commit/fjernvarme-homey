@@ -211,8 +211,8 @@
     },
     "fjernvarme_price": {
       "type": "number",
-      "title": "Heat price (oere/kWh)",
-      "units": "oere",
+      "title": "Heat price (øre/kWh)",
+      "units": "øre",
       "decimals": 1,
       "min": 0,
       "getable": true,
@@ -246,8 +246,8 @@
     },
     "fjernvarme_motivation": {
       "type": "number",
-      "title": "Cooling bonus (oere/kWh)",
-      "units": "oere",
+      "title": "Cooling bonus (øre/kWh)",
+      "units": "øre",
       "decimals": 1,
       "getable": true,
       "setable": false,
@@ -256,8 +256,8 @@
     },
     "fjernvarme_price_effective": {
       "type": "number",
-      "title": "Your price (oere/kWh)",
-      "units": "oere",
+      "title": "Your price (øre/kWh)",
+      "units": "øre",
       "decimals": 1,
       "min": 0,
       "getable": true,
