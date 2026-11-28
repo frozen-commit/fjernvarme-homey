@@ -21,6 +21,7 @@ const DEFAULT_CONFIG = {
   penaltyTemp: 40,
   motivationPctPerK: 0,
   notifyOtp: true,
+    areaM2: 0,
 };
 
 const POLL_INTERVAL_MS = 2000;

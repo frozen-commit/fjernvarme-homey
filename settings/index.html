@@ -166,6 +166,16 @@
     </div>
 
     <div class="card">
+      <h2 data-i18n="annual.title">Årsudgift</h2>
+      <div class="kv">
+        <dt data-i18n="annual.fixed">Fast bidrag pr. år</dt><dd id="aFixed">–</dd>
+        <dt data-i18n="annual.ytd">Forbrug år til dato</dt><dd id="aYtd">–</dd>
+        <dt data-i18n="annual.estimate">Forventet år i alt</dt><dd id="aEstimate">–</dd>
+        <dt></dt><dd id="aHint" class="hint"></dd>
+      </div>
+    </div>
+
+    <div class="card">
       <h2 data-i18n="utility.title">Forsyningsselskab</h2>
       <div>
         <label for="utilitySelect" data-i18n="utility.select">Vælg dit fjernvarmeværk</label>
@@ -199,6 +209,9 @@
         <div><label for="motivation" data-i18n="price.motivation">Motivation (&oslash;re/&deg;C)</label><input id="motivation" type="number" step="0.1" /></div>
       </div>
       <div class="hint" style="margin-top:6px" data-i18n="price.emptyHint">Tomme felter betyder at værkets takst bruges.</div>
+      <div class="row" style="margin-top:12px">
+        <div><label for="areaM2" data-i18n="price.area">Boligareal (m²)</label><input id="areaM2" type="number" step="1" min="0" /></div>
+      </div>
       <div class="switch" style="margin-top:12px">
         <input id="notifyOtp" type="checkbox" />
         <label for="notifyOtp" style="margin:0;color:var(--fg)" data-i18n="price.notify">Send MitID-koden som push-notifikation</label>
@@ -282,6 +295,12 @@
           'data.returnTemp': 'Returtemperatur',
           'data.yourPrice': 'Din pris',
           'data.since': 'KMD har data fra {month}, tidligere måneder er tomme.',
+          'annual.title': 'Årsudgift',
+          'annual.fixed': 'Fast bidrag pr. år',
+          'annual.ytd': 'Forbrug år til dato',
+          'annual.estimate': 'Forventet år i alt',
+          'annual.areaHint': 'Indtast boligareal under Priser for at få det faste bidrag med.',
+          'annual.basis': 'Skøn ud fra areal og {norm} kWh/m²/år, dvs. ca. {kwh} kWh/år. Ikke fra forbruget hidtil.',
           'utility.title': 'Forsyningsselskab',
           'utility.select': 'Vælg dit fjernvarmeværk',
           'utility.save': 'Gem værk',
@@ -296,6 +315,7 @@
           'price.bonus': 'Bonus under (°C)',
           'price.penalty': 'Gebyr over (°C)',
           'price.motivation': 'Motivation (øre/°C)',
+          'price.area': 'Boligareal (m²)',
           'price.emptyHint': 'Tomme felter betyder at værkets takst bruges.',
           'unit.oere': '\u00f8re',
           'price.rebate': 'rabat {value} \u00f8re',
@@ -362,6 +382,12 @@
           'data.returnTemp': 'Return temperature',
           'data.yourPrice': 'Your price',
           'data.since': 'KMD has data from {month}; earlier months are empty.',
+          'annual.title': 'Yearly cost',
+          'annual.fixed': 'Fixed fee per year',
+          'annual.ytd': 'Consumption, year to date',
+          'annual.estimate': 'Expected year total',
+          'annual.areaHint': 'Enter the floor area under Prices to include the fixed fee.',
+          'annual.basis': 'Estimate from the floor area at {norm} kWh/m²/year, i.e. about {kwh} kWh/year. Not from consumption so far.',
           'utility.title': 'Utility company',
           'utility.select': 'Choose your district heating utility',
           'utility.save': 'Save utility',
@@ -376,6 +402,7 @@
           'price.bonus': 'Bonus below (°C)',
           'price.penalty': 'Penalty above (°C)',
           'price.motivation': 'Incentive (oere/°C)',
+          'price.area': 'Floor area (m²)',
           'price.emptyHint': 'Empty fields mean the utility tariff is used.',
           'unit.oere': 'oere',
           'price.rebate': 'discount {value} oere',
@@ -566,6 +593,7 @@
           $('penaltyTemp').value = c.penaltyTemp && c.penaltyTemp !== 40 ? c.penaltyTemp : '';
           $('motivation').value = c.motivationPctPerK ? c.motivationPctPerK : '';
           $('notifyOtp').checked = c.notifyOtp !== false;
+          $('areaM2').value = c.areaM2 ? c.areaM2 : '';
 
           const st = state.status || {};
           badge(st.state);
@@ -585,6 +613,26 @@
               since = (names[month] || month) + ' ' + year;
             }
             $('dataSince').textContent = since ? t('data.since', { month: since }) : '';
+
+          const annual = snap.annual || null;
+          if (annual) {
+            $('aFixed').textContent = fmtNum(annual.fixedFeeYear, 2) + ' kr.';
+            $('aYtd').textContent =
+              annual.costYearConsumption == null ? '–' : fmtNum(annual.costYearConsumption, 0) + ' kr.';
+            $('aEstimate').textContent =
+              annual.costYearEstimate == null ? '–' : fmtNum(annual.costYearEstimate, 0) + ' kr.';
+            const hints = [];
+            if (!annual.areaM2) hints.push(t('annual.areaHint'));
+            if (annual.kwhYearEstimate != null) {
+              hints.push(t('annual.basis', { kwh: fmtNum(annual.kwhYearEstimate, 0), norm: annual.normKwhPerM2Year }));
+            }
+            $('aHint').textContent = hints.join(' ');
+          } else {
+            $('aFixed').textContent = '–';
+            $('aYtd').textContent = '–';
+            $('aEstimate').textContent = '–';
+            $('aHint').textContent = '';
+          }
 
           const econ = snap.economy || {};
           if (econ.effectivePriceDkkPerKwh != null) {
@@ -715,6 +763,7 @@
             penaltyTemp: $('penaltyTemp').value || 0,
             motivationPctPerK: $('motivation').value || 0,
             notifyOtp: $('notifyOtp').checked,
+            areaM2: $('areaM2').value ? Number($('areaM2').value) : 0,
           });
           showMessage($('priceMsg'), t('price.saved'), 'ok');
           await load();

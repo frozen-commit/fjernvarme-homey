@@ -89,6 +89,7 @@ module.exports = {
     if (patch.syncHour != null) clean.syncHour = Math.min(23, Math.max(0, parseInt(patch.syncHour, 10) || 0));
     if (patch.autoSync != null) clean.autoSync = !!patch.autoSync;
     if (patch.notifyOtp != null) clean.notifyOtp = !!patch.notifyOtp;
+    if (patch.areaM2 != null) clean.areaM2 = Math.max(0, Number(patch.areaM2) || 0);
     if (patch.priceDkkPerKwh != null) clean.priceDkkPerKwh = Number(patch.priceDkkPerKwh) || 0;
     if (patch.bonusTemp != null) clean.bonusTemp = Number(patch.bonusTemp) || 0;
     if (patch.penaltyTemp != null) clean.penaltyTemp = Number(patch.penaltyTemp) || 0;

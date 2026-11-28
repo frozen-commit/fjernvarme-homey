@@ -78,6 +78,16 @@ temperatures.
 
 Widgets need `compatibility` `>=12.3.0` and are not supported on Homey Cloud.
 
+## Yearly cost
+
+The settings view has an **Årsudgift** card: the fixed fees from the tariff
+(per year plus per m² of the entered floor area), the actual consumption cost for
+the year to date, and a full-year estimate. The estimate is deliberately derived
+from the floor area (85 kWh/m²/year, a typical Danish detached-house norm) and
+not from the consumption so far, because extrapolating the October/November peak
+season to twelve months over-estimates by a factor of two or more. Without a
+floor area the card shows the fixed fee and the year-to-date figures only.
+
 ## Settings
 
 The settings view is **Danish by default** with a language switch (Dansk /
