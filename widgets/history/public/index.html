@@ -72,6 +72,7 @@
       // 'mtd' = this month, 'ytd' = this year, 'all' = everything KMD has.
       let range = 'all';
       let baseCaption = '';
+      let pricePerKwh = null; // what the household pays per kWh, bonus included
       let HomeyApi = null;
 
       function onHomeyReady(Homey) {
@@ -127,6 +128,12 @@
         try {
           const data = await HomeyApi.api('GET', '/', {});
           all = (data && data.history) || [];
+          const economy = (data && data.economy) || {};
+          pricePerKwh = Number.isFinite(Number(economy.effectivePriceDkkPerKwh))
+            ? Number(economy.effectivePriceDkkPerKwh)
+            : Number.isFinite(Number(economy.priceDkkPerKwh))
+              ? Number(economy.priceDkkPerKwh)
+              : null;
           draw(data);
         } catch (err) {
           document.getElementById('stats').textContent = 'Kunne ikke hente data';
@@ -179,8 +186,10 @@
         attachBarClicks(svg);
 
         const label = range === 'mtd' ? 'Denne måned · ' : range === 'ytd' ? 'År til dato · ' : '';
+        const cost = pricePerKwh ? total * pricePerKwh : null;
         document.getElementById('stats').textContent =
-          label + points.length + ' dage · ' + fmt(total, 0) + ' kWh · gns. ' + fmt(total / points.length, 1) + ' kWh';
+          label + points.length + ' dage · ' + fmt(total, 0) + ' kWh · gns. ' + fmt(total / points.length, 1) + ' kWh' +
+          (cost != null ? ' · ca. ' + fmt(cost, 0) + ' kr.' : '');
         const fetched = data && data.fetchedAt ? new Date(data.fetchedAt) : null;
         const fetchedText = fetched
           ? String(fetched.getDate()).padStart(2, '0') + '/' + String(fetched.getMonth() + 1).padStart(2, '0') + '/' + fetched.getFullYear()
@@ -203,8 +212,11 @@
               return;
             }
             rect.classList.add('selected');
+            const dayKwh = Number(rect.getAttribute('data-kwh')) || 0;
+            const dayCost = pricePerKwh ? dayKwh * pricePerKwh : null;
             document.getElementById('foot').textContent =
-              fmtDay(rect.getAttribute('data-date')) + ': ' + fmt(rect.getAttribute('data-kwh'), 1) + ' kWh';
+              fmtDay(rect.getAttribute('data-date')) + ': ' + fmt(dayKwh, 1) + ' kWh' +
+              (dayCost != null ? ' · ca. ' + fmt(dayCost, 2) + ' kr.' : '');
           });
         }
       }

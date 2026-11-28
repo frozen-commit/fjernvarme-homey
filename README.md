@@ -60,7 +60,9 @@ calls its own API and draws the bars itself.
 
 * `app.json` → `widgets.history` declares name, height and API route. The
   `widgets` key is an object keyed by widget id, not an array.
-* `widgets/history/api.js` returns `snapshot.history` from the app.
+* `widgets/history/api.js` returns `snapshot.history` plus the current price, so
+  the widget can show what the visible period costs (kWh × the household's
+  effective price, i.e. tariff minus the cooling bonus).
 * `widgets/history/public/index.html` renders the chart with the Homey widget CSS
   variables (`.homey-widget`, `--homey-su-*`, `--homey-color-blue`).
 * `preview-light.png` / `preview-dark.png` are required for the widget gallery.

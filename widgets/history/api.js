@@ -19,6 +19,14 @@ module.exports = {
       fetchedAt: snapshot.fetchedAt || null,
       dataSince: snapshot.dataSince || null,
       latestDay: snapshot.heat ? snapshot.heat.latestDay || null : null,
+      // Prices so the widget can show what the visible period cost.
+      economy: snapshot.economy
+        ? {
+            priceDkkPerKwh: snapshot.economy.priceDkkPerKwh,
+            effectivePriceDkkPerKwh: snapshot.economy.effectivePriceDkkPerKwh,
+            motivationDkkPerKwh: snapshot.economy.motivationDkkPerKwh,
+          }
+        : null,
       days: Number.isFinite(days) && days > 0 ? days : null,
     };
   },

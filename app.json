@@ -1,6 +1,6 @@
 {
   "id": "dk.fjernvarme",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "sdk": 3,
   "compatibility": ">=12.3.0",
   "name": {

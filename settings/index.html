@@ -315,6 +315,7 @@
           'history.empty': 'Ingen historik endnu. Kør en sync, så hentes den fra KMD.',
           'history.days': '{n} dage',
           'history.avg': 'gns.',
+          'history.cost': 'ca. {value} kr.',
           'history.range': '{from} til {to} · maks {max} kWh',
           'session.advanced': 'Avanceret: gem en browser-session i stedet for MitID',
           'session.hint': 'Kun til fejlfinding. KMD udsteder normalt ikke tokens fra en eksisterende session.',
@@ -394,6 +395,7 @@
           'history.empty': 'No history yet. Run a sync and it is fetched from KMD.',
           'history.days': '{n} days',
           'history.avg': 'avg.',
+          'history.cost': 'approx. {value} DKK',
           'history.range': '{from} to {to} · max {max} kWh',
           'session.advanced': 'Advanced: store a browser session instead of MitID',
           'session.hint': 'Diagnostics only. KMD normally does not issue tokens from an existing session.',
@@ -743,6 +745,7 @@
 
         let histRange = 'all'; // 'mtd' | 'ytd' | 'all'
         let histCaption = '';
+        let histPrice = null;
 
         /** First day of the current month / year, or null for everything. */
         function histCutoff(mode) {
@@ -796,9 +799,18 @@
             ' stroke-dasharray="3,3" opacity="0.6"></line>';
           svg.innerHTML = markup;
 
+          const economy = (state.snapshot && state.snapshot.economy) || {};
+          const unitPrice = Number.isFinite(Number(economy.effectivePriceDkkPerKwh))
+            ? Number(economy.effectivePriceDkkPerKwh)
+            : Number.isFinite(Number(economy.priceDkkPerKwh))
+              ? Number(economy.priceDkkPerKwh)
+              : null;
+          histPrice = unitPrice;
+          const cost = unitPrice ? total * unitPrice : null;
           $('histStats').textContent =
             t('history.days', { n: points.length }) + ' · ' + fmtNum(total, 0) + ' kWh · ' +
-            t('history.avg') + ' ' + fmtNum(total / points.length, 1) + ' kWh';
+            t('history.avg') + ' ' + fmtNum(total / points.length, 1) + ' kWh' +
+            (cost != null ? ' · ' + t('history.cost', { value: fmtNum(cost, 0) }) : '');
           histCaption = t('history.range', {
             from: fmtDay(points[0].date),
             to: fmtDay(points[points.length - 1].date),
@@ -816,8 +828,11 @@
                 return;
               }
               rect.classList.add('selected');
+              const dayKwh = Number(rect.getAttribute('data-kwh')) || 0;
+              const dayCost = histPrice ? dayKwh * histPrice : null;
               $('histRange').textContent =
-                fmtDay(rect.getAttribute('data-date')) + ': ' + fmtNum(rect.getAttribute('data-kwh'), 1) + ' kWh';
+                fmtDay(rect.getAttribute('data-date')) + ': ' + fmtNum(dayKwh, 1) + ' kWh' +
+                (dayCost != null ? ' · ' + t('history.cost', { value: fmtNum(dayCost, 2) }) : '');
             });
           }
         }
