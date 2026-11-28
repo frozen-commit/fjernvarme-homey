@@ -101,6 +101,7 @@ MitID login.
 node tools/mitid-probe.js 12345678        # walks the whole MitID chain up to identify
 node tools/login-cli.js <bruger-id>       # real login, prints the 4-digit code
 node tools/login-cli.js <bruger-id> --sync   # + runs the exact sync the app uses
+node tools/hourly-summary.js <bruger-id>     # is the hourly series fresher than the daily one?
 python3 tools/gen_utilities.py            # regenerate lib/utilities.js from the HA list
 python3 tools/make_icons.py               # regenerate icons
 python3 tools/release.py 0.3.3            # bump version + build ../fjernvarme-homey.zip
