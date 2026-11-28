@@ -10,9 +10,9 @@
     <div class="head">
       <div class="stats homey-text-small-light" id="stats">Henter…</div>
       <div class="ranges">
-        <button class="range" type="button" data-days="30">30</button>
-        <button class="range" type="button" data-days="90">90</button>
-        <button class="range" type="button" data-days="0">Alt</button>
+        <button class="range" type="button" data-range="mtd" title="Denne måned">Måned</button>
+        <button class="range" type="button" data-range="ytd" title="År til dato">År</button>
+        <button class="range" type="button" data-range="all" title="Alt fra kundeforholdets start">Alt</button>
       </div>
     </div>
     <div class="chart-wrap">
@@ -66,8 +66,8 @@
 
     <script>
       let all = [];
-      // 0 means "everything since the account started reporting".
-      let days = 0;
+      // 'mtd' = this month, 'ytd' = this year, 'all' = everything KMD has.
+      let range = 'all';
       let HomeyApi = null;
 
       function onHomeyReady(Homey) {
@@ -76,8 +76,7 @@
 
         for (const button of document.querySelectorAll('.range')) {
           button.addEventListener('click', () => {
-            const value = Number(button.getAttribute('data-days'));
-            days = Number.isFinite(value) ? value : 0;
+            range = button.getAttribute('data-range') || 'all';
             mark();
             draw();
           });
@@ -89,8 +88,20 @@
 
       function mark() {
         for (const button of document.querySelectorAll('.range')) {
-          button.classList.toggle('active', Number(button.getAttribute('data-days')) === days);
+          button.classList.toggle('active', button.getAttribute('data-range') === range);
         }
+      }
+
+      /** First day of the current month / year, or null for "everything". */
+      function cutoffFor(mode) {
+        const now = new Date();
+        // Build the local date string by hand: toISOString() converts to UTC,
+        // which shifts midnight in Denmark to the previous day.
+        const iso = (year, monthIndex, day) =>
+          year + '-' + String(monthIndex + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        if (mode === 'mtd') return iso(now.getFullYear(), now.getMonth(), 1);
+        if (mode === 'ytd') return iso(now.getFullYear(), 0, 1);
+        return null;
       }
 
       /** ISO day (2026-11-26) -> Danish display date (26/11/2026). */
@@ -121,12 +132,8 @@
 
       function draw(data) {
         const svg = document.getElementById('chart');
-        let points = all;
-        if (days > 0) {
-          const cutoff = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
-          points = all.filter((point) => point && point.date && point.date >= cutoff);
-          if (!points.length) points = all.slice(-days);
-        }
+        const cutoff = cutoffFor(range);
+        const points = cutoff ? all.filter((point) => point && point.date && point.date >= cutoff) : all;
 
         if (!points.length) {
           svg.innerHTML = '';
@@ -155,8 +162,9 @@
         svg.innerHTML = markup;
 
         const total = points.reduce((sum, point) => sum + (Number(point.kwh) || 0), 0);
+        const label = range === 'mtd' ? 'Denne måned · ' : range === 'ytd' ? 'År til dato · ' : '';
         document.getElementById('stats').textContent =
-          points.length + ' dage · ' + fmt(total, 0) + ' kWh · gns. ' + fmt(total / points.length, 1) + ' kWh';
+          label + points.length + ' dage · ' + fmt(total, 0) + ' kWh · gns. ' + fmt(total / points.length, 1) + ' kWh';
         const fetched = data && data.fetchedAt ? new Date(data.fetchedAt) : null;
         const fetchedText = fetched
           ? String(fetched.getDate()).padStart(2, '0') + '/' + String(fetched.getMonth() + 1).padStart(2, '0') + '/' + fetched.getFullYear()

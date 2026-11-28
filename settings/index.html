@@ -211,9 +211,9 @@
       <div class="row" style="align-items:flex-start">
         <div id="histStats" class="hint" style="flex:1 1 220px"></div>
         <div style="flex:0 0 auto;display:flex;gap:6px">
-          <button class="btn ghost hist-range" type="button" data-days="30">30</button>
-          <button class="btn ghost hist-range" type="button" data-days="90">90</button>
-          <button class="btn ghost hist-range" type="button" data-days="0">Alt</button>
+          <button class="btn ghost hist-range" type="button" data-range="mtd" data-i18n="history.mtd">Denne måned</button>
+          <button class="btn ghost hist-range" type="button" data-range="ytd" data-i18n="history.ytd">År til dato</button>
+          <button class="btn ghost hist-range" type="button" data-range="all" data-i18n="history.all">Alt</button>
         </div>
       </div>
       <div style="margin-top:10px">
@@ -303,6 +303,9 @@
           'price.tariff': 'Takst {year}: {price} \u00f8re/kWh',
           'price.band': 'neutralt retur {min}-{max} °C',
           'history.title': 'Forbrugshistorik',
+          'history.mtd': 'Denne måned',
+          'history.ytd': 'År til dato',
+          'history.all': 'Alt',
           'history.force': 'Hent hele historikken igen',
           'history.starting': 'Starter MitID…',
           'history.forceStarted': 'Åbn MitID-appen og godkend, så hentes hele historikken.',
@@ -379,6 +382,9 @@
           'price.tariff': 'Tariff {year}: {price} oere/kWh',
           'price.band': 'neutral return {min}-{max} °C',
           'history.title': 'Consumption history',
+          'history.mtd': 'This month',
+          'history.ytd': 'Year to date',
+          'history.all': 'All',
           'history.force': 'Fetch the full history again',
           'history.starting': 'Starting MitID…',
           'history.forceStarted': 'Open the MitID app and approve, then the full history is fetched.',
@@ -732,18 +738,26 @@
           showMessage($('sessionMsg'), res.ok ? 'Login OK' : t('login.error') + res.error, res.ok ? 'ok' : 'error');
         });
 
-        let histDays = 0; // 0 = all days the account has
+        let histRange = 'all'; // 'mtd' | 'ytd' | 'all'
+
+        /** First day of the current month / year, or null for everything. */
+        function histCutoff(mode) {
+          const now = new Date();
+          // Local date string by hand: toISOString() would shift Danish midnight
+          // to the previous UTC day and include one extra day.
+          const iso = (year, monthIndex, day) =>
+            year + '-' + String(monthIndex + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+          if (mode === 'mtd') return iso(now.getFullYear(), now.getMonth(), 1);
+          if (mode === 'ytd') return iso(now.getFullYear(), 0, 1);
+          return null;
+        }
 
         function drawHistory() {
           const svg = $('chart');
           if (!svg) return;
           const all = (state.snapshot && state.snapshot.history) || [];
-          let points = all;
-          if (histDays > 0) {
-            const cutoff = new Date(Date.now() - (histDays - 1) * 864e5).toISOString().slice(0, 10);
-            points = all.filter((p) => p && p.date && p.date >= cutoff);
-            if (!points.length) points = all.slice(-histDays);
-          }
+          const cutoff = histCutoff(histRange);
+          const points = cutoff ? all.filter((p) => p && p.date && p.date >= cutoff) : all;
           svg.innerHTML = '';
           if (!points.length) {
             $('histStats').textContent = t('history.empty');
@@ -783,14 +797,13 @@
 
         for (const button of document.querySelectorAll('.hist-range')) {
           button.addEventListener('click', () => {
-            const value = Number(button.getAttribute('data-days'));
-            histDays = Number.isFinite(value) ? value : 0;
+            histRange = button.getAttribute('data-range') || 'all';
             for (const other of document.querySelectorAll('.hist-range')) other.classList.remove('primary');
             button.classList.add('primary');
             drawHistory();
           });
         }
-        const histDefault = document.querySelector('.hist-range[data-days="0"]');
+        const histDefault = document.querySelector('.hist-range[data-range="all"]');
         if (histDefault) histDefault.classList.add('primary');
 
         $('btnForceFull').addEventListener('click', async () => {
