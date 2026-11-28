@@ -6,6 +6,7 @@ const { CookieJar } = require('./lib/http');
 const { AuthRequiredError } = require('./lib/auth');
 const { MitidLoginSession } = require('./lib/nemlogin');
 const { runSync } = require('./lib/sync');
+const { historyWindow } = require('./lib/history');
 const { framesToDataUris } = require('./lib/qr');
 
 const DEFAULT_CONFIG = {
@@ -118,7 +119,10 @@ module.exports = class FjernvarmeApp extends Homey.App {
     };
   }
 
-  async startLogin() {
+  async startLogin(options = {}) {
+    // A "force everything" sync re-reads the whole history instead of only the
+    // days since the previous fetch.
+    if (options && options.full) this._forceFull = true;
     if (!this.config.mitidUserId) throw new Error('MitID Bruger-ID mangler i indstillingerne');
     // Only one MitID session at a time. Starting a second one while the first is
     // awaiting approval makes MitID deliver the approval to the wrong session,
@@ -223,13 +227,21 @@ module.exports = class FjernvarmeApp extends Homey.App {
       this.setJar(jar);
       this._login = null;
       this._loginStartedAt = 0;
+      const window = historyWindow({
+        lastFetchedAt: this.homey.settings.get('historyFetchedAt') || null,
+        dataSince: this.snapshot && this.snapshot.dataSince,
+        full: Boolean(this._forceFull),
+      });
       const snapshot = await runSync({
         token: accessToken,
         jar,
         config: this.config,
         login: this._lastLogin || null,
+        history: (this.snapshot && this.snapshot.history) || [],
+        historyFrom: window,
         log: (...args) => this.log(...args),
       });
+      this._forceFull = false;
       await this._store(snapshot, 'MitID');
       return snapshot;
     } catch (err) {
@@ -265,6 +277,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
     this.snapshot = snapshot;
     this.homey.settings.set('snapshot', snapshot);
     this.homey.settings.set('lastSyncAt', snapshot.fetchedAt);
+    this.homey.settings.set('historyFetchedAt', snapshot.fetchedAt);
     this._setStatus({ state: 'ok', message: `Synkroniseret (${how})`, at: snapshot.fetchedAt });
     await this._publish(snapshot);
     return snapshot;
@@ -279,14 +292,28 @@ module.exports = class FjernvarmeApp extends Homey.App {
   }
 
   /** Sync using the stored identity cookie (only works if KMD ever allows SSO). */
-  async syncNow({ reason = 'manual' } = {}) {
+  async syncNow({ reason = 'manual', full = false } = {}) {
+    if (full) this._forceFull = true;
     const jar = this.getJar();
     if (jar.isEmpty()) throw new AuthRequiredError('Ingen session: brug MitID-login');
     this._syncing = true;
     this._setStatus({ state: 'syncing', message: 'Henter data fra KMD…' });
     try {
       const login = await this._resolveLogin();
-      const snapshot = await runSync({ jar, config: this.config, login, log: (...a) => this.log(...a) });
+      const window = historyWindow({
+        lastFetchedAt: this.homey.settings.get('historyFetchedAt') || null,
+        dataSince: this.snapshot && this.snapshot.dataSince,
+        full: Boolean(this._forceFull),
+      });
+      const snapshot = await runSync({
+        jar,
+        config: this.config,
+        login,
+        history: (this.snapshot && this.snapshot.history) || [],
+        historyFrom: window,
+        log: (...a) => this.log(...a),
+      });
+      this._forceFull = false;
       this.setJar(jar);
       return await this._store(snapshot, reason);
     } catch (err) {

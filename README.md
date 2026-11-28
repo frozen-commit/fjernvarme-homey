@@ -36,6 +36,22 @@ interpolated from the actual flow temperature instead of using a fixed midpoint.
 Flow cards: **Sync now** (action), **Data was synced** and **Sync failed**
 (triggers).
 
+## Consumption history and Homey Insights
+
+Homey's Insights can only store a value at the moment the app writes it, and a
+backfill is not possible. KMD's own daily series is therefore kept by the app:
+
+* the **first** sync fetches every day the account has (back to the month KMD
+  starts reporting, otherwise 400 days);
+* later syncs fetch only the days since the previous fetch, minus four days of
+  overlap, because KMD backfills with about two days of lag;
+* **Fetch the full history again** in the settings re-reads everything (it needs
+  a fresh MitID approval like any sync).
+
+The settings view draws the result as a daily bar chart (30 / 90 / 365 days) with
+totals, average and maximum, so the curve does not depend on how often you sync.
+Only days with a non-zero reading are stored.
+
 ## Settings
 
 The settings view is **Danish by default** with a language switch (Dansk /
@@ -102,6 +118,7 @@ node tools/mitid-probe.js 12345678        # walks the whole MitID chain up to id
 node tools/login-cli.js <bruger-id>       # real login, prints the 4-digit code
 node tools/login-cli.js <bruger-id> --sync   # + runs the exact sync the app uses
 node tools/hourly-summary.js <bruger-id>     # is the hourly series fresher than the daily one?
+node tools/login-cli.js <id> --deep          # per-unit series shapes (last points per zoom)
 python3 tools/gen_utilities.py            # regenerate lib/utilities.js from the HA list
 python3 tools/make_icons.py               # regenerate icons
 python3 tools/release.py 0.3.3            # bump version + build ../fjernvarme-homey.zip

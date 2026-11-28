@@ -69,6 +69,7 @@ module.exports = {
       config: app.config,
       status: app.status,
       lastSyncAt: homey.settings.get('lastSyncAt') || null,
+      historyFetchedAt: homey.settings.get('historyFetchedAt') || null,
       session: { present: !jar.isEmpty(), hosts: summariseCookies(jar) },
       login: app.loginState,
       snapshot: app.snapshot,
@@ -96,9 +97,9 @@ module.exports = {
   },
 
   /** POST /loginStart */
-  async loginStart({ homey }) {
+  async loginStart({ homey, body }) {
     try {
-      const state = await homey.app.startLogin();
+      const state = await homey.app.startLogin({ full: Boolean(body && body.full) });
       return { ok: true, ...state };
     } catch (err) {
       return { ok: false, error: err.message };
@@ -130,9 +131,9 @@ module.exports = {
   },
 
   /** POST /sync (stored cookie session) */
-  async sync({ homey }) {
+  async sync({ homey, body }) {
     try {
-      const snapshot = await homey.app.syncNow({ reason: 'settings' });
+      const snapshot = await homey.app.syncNow({ reason: 'settings', full: Boolean(body && body.full) });
       return { ok: true, snapshot };
     } catch (err) {
       return { ok: false, error: err.message };

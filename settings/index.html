@@ -207,6 +207,27 @@
     </div>
 
     <div class="card">
+      <h2 data-i18n="history.title">Forbrugshistorik</h2>
+      <div class="row" style="align-items:flex-start">
+        <div id="histStats" class="hint" style="flex:1 1 220px"></div>
+        <div style="flex:0 0 auto;display:flex;gap:6px">
+          <button class="btn ghost hist-range" type="button" data-days="30">30</button>
+          <button class="btn ghost hist-range" type="button" data-days="90">90</button>
+          <button class="btn ghost hist-range" type="button" data-days="365">365</button>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <svg id="chart" viewBox="0 0 600 180" preserveAspectRatio="none" role="img"
+             aria-label="kWh per day" style="width:100%;height:180px;display:block"></svg>
+      </div>
+      <div id="histRange" class="hint" style="margin-top:6px"></div>
+      <div class="row" style="margin-top:10px">
+        <button id="btnForceFull" class="btn" type="button" data-i18n="history.force">Hent hele historikken igen</button>
+      </div>
+      <div id="histMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
       <details>
         <summary data-i18n="session.advanced">Avanceret: gem en browser-session i stedet for MitID</summary>
         <div class="hint" style="margin-top:10px" data-i18n="session.hint">
@@ -281,6 +302,13 @@
           'price.saved': 'Gemt',
           'price.tariff': 'Takst {year}: {price} \u00f8re/kWh',
           'price.band': 'neutralt retur {min}-{max} °C',
+          'history.title': 'Forbrugshistorik',
+          'history.force': 'Hent hele historikken igen',
+          'history.forceStarted': 'Åbn MitID-appen og godkend, så hentes hele historikken.',
+          'history.empty': 'Ingen historik endnu. Kør en sync, så hentes den fra KMD.',
+          'history.days': '{n} dage',
+          'history.avg': 'gns.',
+          'history.range': '{from} til {to} · maks {max} kWh',
           'session.advanced': 'Avanceret: gem en browser-session i stedet for MitID',
           'session.hint': 'Kun til fejlfinding. KMD udsteder normalt ikke tokens fra en eksisterende session.',
           'session.save': 'Gem session',
@@ -349,6 +377,13 @@
           'price.saved': 'Saved',
           'price.tariff': 'Tariff {year}: {price} oere/kWh',
           'price.band': 'neutral return {min}-{max} °C',
+          'history.title': 'Consumption history',
+          'history.force': 'Fetch the full history again',
+          'history.forceStarted': 'Open the MitID app and approve, then the full history is fetched.',
+          'history.empty': 'No history yet. Run a sync and it is fetched from KMD.',
+          'history.days': '{n} days',
+          'history.avg': 'avg.',
+          'history.range': '{from} to {to} · max {max} kWh',
           'session.advanced': 'Advanced: store a browser session instead of MitID',
           'session.hint': 'Diagnostics only. KMD normally does not issue tokens from an existing session.',
           'session.save': 'Save session',
@@ -521,6 +556,8 @@
           }
           }
 
+          drawHistory();
+
           const login = state.login || {};
           if (login.active) {
             if (login.otp) setChallenge('otp', login.otp);
@@ -661,6 +698,72 @@
           showMessage($('sessionMsg'), t('common.testing'));
           const res = await post('/testSession');
           showMessage($('sessionMsg'), res.ok ? 'Login OK' : t('login.error') + res.error, res.ok ? 'ok' : 'error');
+        });
+
+        let histDays = 90;
+
+        function drawHistory() {
+          const svg = $('chart');
+          if (!svg) return;
+          const all = (state.snapshot && state.snapshot.history) || [];
+          const cutoff = new Date(Date.now() - (histDays - 1) * 864e5).toISOString().slice(0, 10);
+          let points = all.filter((p) => p && p.date && p.date >= cutoff);
+          if (!points.length) points = all.slice(-histDays);
+          svg.innerHTML = '';
+          if (!points.length) {
+            $('histStats').textContent = t('history.empty');
+            $('histRange').textContent = '';
+            return;
+          }
+          const W = 600;
+          const H = 180;
+          const pad = 4;
+          const max = points.reduce((best, p) => Math.max(best, Number(p.kwh) || 0), 1);
+          const slot = (W - pad * 2) / points.length;
+          const barWidth = Math.max(slot - 0.8, 0.7);
+          let markup = '';
+          points.forEach((point, index) => {
+            const value = Number(point.kwh) || 0;
+            const height = Math.max((value / max) * (H - pad * 2), 0.8);
+            const x = pad + index * slot;
+            const y = H - pad - height;
+            const label = point.date + ': ' + fmtNum(value, 1) + ' kWh';
+            markup +=
+              '<g><title>' + label + '</title><rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) +
+              '" width="' + barWidth.toFixed(1) + '" height="' + height.toFixed(1) +
+              '" rx="1" fill="var(--accent)" opacity="0.85"></rect></g>';
+          });
+          svg.innerHTML = markup;
+
+          const total = points.reduce((sum, p) => sum + (Number(p.kwh) || 0), 0);
+          $('histStats').textContent =
+            t('history.days', { n: points.length }) + ' · ' + fmtNum(total, 0) + ' kWh · ' +
+            t('history.avg') + ' ' + fmtNum(total / points.length, 1) + ' kWh';
+          $('histRange').textContent = t('history.range', {
+            from: points[0].date,
+            to: points[points.length - 1].date,
+            max: fmtNum(max, 0),
+          });
+        }
+
+        for (const button of document.querySelectorAll('.hist-range')) {
+          button.addEventListener('click', () => {
+            histDays = Number(button.getAttribute('data-days')) || 90;
+            for (const other of document.querySelectorAll('.hist-range')) other.classList.remove('primary');
+            button.classList.add('primary');
+            drawHistory();
+          });
+        }
+        const histDefault = document.querySelector('.hist-range[data-days="90"]');
+        if (histDefault) histDefault.classList.add('primary');
+
+        $('btnForceFull').addEventListener('click', async () => {
+          showMessage($('histMsg'), t('history.starting') || '');
+          const res = await post('/loginStart', { full: true });
+          if (!res.ok) { showMessage($('histMsg'), t('login.error') + res.error, 'error'); return; }
+          showMessage($('histMsg'), t('history.forceStarted'), 'ok');
+          setChallenge('wait');
+          startPolling();
         });
 
         const initial = (state.config && state.config.uiLang) || 'da';
