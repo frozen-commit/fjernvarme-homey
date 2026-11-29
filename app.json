@@ -22,8 +22,8 @@
   "author": {
     "name": "Fjernvarme DK"
   },
-  "source": "https://github.com/DKAnord/fjernvarme-dk-ha",
-  "support": "https://github.com/DKAnord/fjernvarme-dk-ha/issues",
+  "source": "https://github.com/frozen-commit/fjernvarme-homey",
+  "support": "https://github.com/frozen-commit/fjernvarme-homey/issues",
   "api": {
     "utilities": {
       "method": "GET",
@@ -565,5 +565,22 @@
         }
       }
     }
+  },
+  "platforms": [
+    "local"
+  ],
+  "tags": {
+    "en": [
+      "district heating",
+      "energy",
+      "consumption",
+      "kmd"
+    ],
+    "da": [
+      "fjernvarme",
+      "energi",
+      "forbrug",
+      "kmd"
+    ]
   }
 }
