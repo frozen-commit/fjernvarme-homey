@@ -1,0 +1,5 @@
+{
+  "1.0.0": {
+    "en": "Første offentlige udgivelse: forbrug, temperatur, pris og afkølingsbonus fra dansk fjernvarme (KMD Min Forsyning 2) som sensorer, tre dashboard-widgets, forbrugshistorik med dags-temperaturer, årsudgift og flow-kort. MitID-login foregår i appen."
+  }
+}
