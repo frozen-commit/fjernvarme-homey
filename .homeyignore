@@ -1,0 +1,11 @@
+# Only the app itself belongs in the published bundle.
+tools/
+store/
+docs/
+.github/
+README-DRIFT.md
+INSTALL-AT-HOME.md
+CHANGELOG.md
+PRIVACY.md
+*.log
+*.zip
