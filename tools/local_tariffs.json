@@ -1,0 +1,59 @@
+{
+  "_comment": "Tariffs and utilities we add ourselves because upstream (DKAnord/fjernvarme-dk-ha) does not publish them yet. Sources are in sourceNote. gen_utilities.py merges this on top of upstream's utilities.json.",
+  "extra_utilities": [
+    {
+      "id": "lolland-forsyning-ost",
+      "name": "Lolland Forsyning (øst)",
+      "city": "Bandholm / Nørreballe / Østofte / Stokkemarke",
+      "portalUrl": "https://lollandforsyning.dk/kunde/varme/",
+      "loginFrom": "lolland-forsyning",
+      "tariffs": [
+        {
+          "year": 2026,
+          "effective_from": "2026-01-01",
+          "price_dkk_per_kwh": 0.64,
+          "price_dkk_per_m3": 1.99,
+          "fixed_fee_dkk_per_year": null,
+          "fixed_fee_dkk_per_m2_year": 51.55,
+          "source_note": "Område øst (Bandholm, Nørreballe, Østofte og Stokkemarke), pr. 01.01.2026, inkl. moms: forbrugsbidrag 512,00 ekskl. / 640,00 kr./MWh (0,64 kr./kWh), transportbidrag pr. m³ 1,59 ekskl. / 1,99 kr./m³, fast afgift 41,24 ekskl. / 51,55 kr./m²/år. Kilde: lollandforsyning.dk/kunde/varme/priser-og-gebyrer/priser-og-gebyrer-2026/"
+        },
+        {
+          "year": 2027,
+          "effective_from": "2027-01-01",
+          "price_dkk_per_kwh": 0.655,
+          "price_dkk_per_m3": 2.8125,
+          "fixed_fee_dkk_per_year": null,
+          "fixed_fee_dkk_per_m2_year": 51.55,
+          "source_note": "Område øst, pr. 01.01.2027, inkl. moms: forbrugsbidrag 524,00 ekskl. / 655,00 kr./MWh (0,655 kr./kWh), transportbidrag pr. m³ 2,25 kr. ekskl. moms (2,8125 inkl.), fast afgift 51,55 kr./m²/år. Kilde: lollandforsyning.dk/priser-og-gebyrer"
+        }
+      ]
+    }
+  ],
+  "extra_tariffs": {
+    "lolland-forsyning": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.485,
+        "price_dkk_per_m3": 2.8125,
+        "fixed_fee_dkk_per_year": null,
+        "fixed_fee_dkk_per_m2_year": 35.3,
+        "source_note": "Nakskov/Søllested, pr. 01.01.2027, inkl. moms: forbrugsbidrag 388,00 ekskl. / 485,00 kr./MWh (0,485 kr./kWh), transportbidrag pr. m³ 2,2500 ekskl. / 2,8125 inkl., fast afgift under 16.000 m² 28,24 ekskl. / 35,30 kr./m²/år. Kilde: lollandforsyning.dk/priser-og-gebyrer"
+      }
+    ],
+    "kalundborg-forsyning": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.75225,
+        "price_dkk_per_m3": 0.63,
+        "motivation_dkk_per_kwh_per_k": 0.00375,
+        "bonus_temp": 45.0,
+        "penalty_temp": 45.0,
+        "fixed_fee_dkk_per_year": 337.5,
+        "fixed_fee_dkk_per_m2_year": 37.49,
+        "source_note": "Kalundborg Varmeforsyning, takster pr. 01.01.2027, inkl. moms: variabel pris 601,80 ekskl. / 752,25 kr./MWh (0,75225 kr./kWh), arealbidrag 30,00 ekskl. / 37,49 kr./m²/år (første 1.000 m²), målerleje 270,00 ekskl. / 337,50 kr./år indtil 1.000 m², belastningsbidrag 0,50 ekskl. / 0,63 kr. pr. cirkuleret m³, motivationsfaktor 3,00 ekskl. / 3,75 kr./MWh/°C ved årsgennemsnits-returtemperatur 45 °C. Kilde: Takstblad Kalundborg Fjernvarme 2027 (kalfor.dk)"
+      }
+    ]
+  }
+}

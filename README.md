@@ -163,7 +163,7 @@ from a flow.
 
 ## Supported utilities
 
-19 KMD-based utilities are preconfigured by name (Kredsløb, Energi Ikast, Struer
+20 KMD-based utilities are preconfigured by name (Kredsløb, Energi Ikast, Struer
 Energi, Frederikshavn, Vestforsyning, BEOF, Kalundborg, Albertslund, Silkeborg,
 Brønderslev, Lolland, Halsnæs, Kerteminde, Nyborg, Glostrup, Ringsted, Fors A/S
 (Roskilde), ...). Two login mechanisms are used, and the app picks the right one
@@ -179,13 +179,20 @@ from the portal (`lib/discovery.js`) and otherwise accepts a manual
 
 Only Struer Energi has been verified against live data by the author so far.
 
+Lolland Forsyning has two price areas. The main entry is Nakskov/Søllested, and
+**Lolland Forsyning (øst)** covers Bandholm, Nørreballe, Østofte and Stokkemarke.
+Pick the one that matches your address: the heat price differs by 0,17 to
+0,20 kr. per kWh, and in 2026 the m³ price differs by 0,82 kr.
+
 Frederiksberg Forsyning is in the picker but uses KMD EnergyKey / Webtools 3, a
 different backend that this app does not support yet; it shows as unsupported.
 
 The utility list, the login parameters and the tariffs are imported from
 [DKAnord/fjernvarme-dk-ha](https://github.com/DKAnord/fjernvarme-dk-ha) (MIT)
 with `tools/gen_utilities.py`, so a new tariff or utility does not have to be
-typed in by hand.
+typed in by hand. Tariffs that upstream has not published yet are kept in
+`tools/local_tariffs.json` with their source note and are merged in by the same
+script.
 
 ## Install (development)
 

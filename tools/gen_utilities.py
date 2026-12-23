@@ -30,6 +30,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TARGET = os.path.join(ROOT, "lib", "utilities.js")
+LOCAL = os.path.join(HERE, "local_tariffs.json")
 
 # Min Forsyning 2 uses one shared OIDC client for every utility, selected by
 # the utility code (plant + utility, 4 + 3 digits).
@@ -153,6 +154,8 @@ def main():
 
     ours = read_ours()
     upstream = json.load(io.open(args.upstream, encoding="utf-8"))
+    local = json.load(io.open(LOCAL, encoding="utf-8")) if os.path.exists(LOCAL) else {}
+    extra_tariffs = local.get("extra_tariffs") or {}
     rows, notes = [], []
 
     def add(uid, name, city, portal, status, login, tariffs, row_status=None):
@@ -179,7 +182,17 @@ def main():
             notes.append(f'{u["id"]}: upstream utility code {code} differs from ours {login.get("utilityCode")}')
         if login is None:
             notes.append(f'{u["id"]}: no login parameters')
-        add(u["id"], u["name"], u["city"], u["portal_url"], u.get("status"), login, u.get("tariffs") or [])
+        tariffs = list(u.get("tariffs") or []) + list(extra_tariffs.get(u["id"]) or [])
+        if extra_tariffs.get(u["id"]):
+            notes.append(f'{u["id"]}: {len(extra_tariffs[u["id"]])} tariff(s) added from tools/local_tariffs.json')
+        add(u["id"], u["name"], u["city"], u["portal_url"], u.get("status"), login, tariffs)
+
+    for e in local.get("extra_utilities") or []:
+        base = ours.get(e["loginFrom"]) or {}
+        login = base.get("login") or LOGIN_OVERRIDES.get(e["loginFrom"])
+        notes.append(f'{e["id"]}: added from tools/local_tariffs.json (login from {e["loginFrom"]})')
+        add(e["id"], e["name"], e["city"], e["portalUrl"], "confirmed", login, e.get("tariffs") or [],
+            row_status="confirmed")
 
     for uid in sorted(OTHER_BACKENDS):
         old = ours.get(uid)
