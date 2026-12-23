@@ -4,12 +4,32 @@ All published years are read. A period that is already in lib/utilities.js is le
 alone, because the history is priced with it.
 """
 
+import datetime
 import io
 import json
+import sys
 
-ha = json.load(io.open(
-    r"C:\Users\administrator\work\fjernvarme-dk-ha\custom_components\kmd_easy_energy\utilities.json",
-    encoding="utf-8"))
+HA = r"C:\Users\administrator\work\fjernvarme-dk-ha\custom_components\kmd_easy_energy\utilities.json"
+ha = json.load(io.open(sys.argv[1] if len(sys.argv) > 1 else HA, encoding="utf-8"))
+
+
+def periods(tariffs):
+    """(valid_from, valid_to, tariff) for each entry, oldest first.
+
+    A tariff ends with its year, or the day before the next one starts.
+    """
+    dated = sorted(
+        ((t.get("effective_from") or f"{t['year']}-01-01", t) for t in tariffs if t.get("year")),
+        key=lambda pair: pair[0],
+    )
+    for i, (start, t) in enumerate(dated):
+        end = f"{t['year']}-12-31"
+        if i + 1 < len(dated):
+            before_next = datetime.date.fromisoformat(dated[i + 1][0]) - datetime.timedelta(days=1)
+            end = min(end, before_next.isoformat())
+        yield start, end, t
+
+
 tariff_by_id = {}
 for u in ha["utilities"]:
     if u.get("backend") != "kmd":
@@ -19,8 +39,8 @@ for u in ha["utilities"]:
         continue
     tariff_by_id[u["id"]] = [
         {
-            "validFrom": t.get("effective_from") or f"{t['year']}-01-01",
-            "validTo": f"{t['year']}-12-31",
+            "validFrom": valid_from,
+            "validTo": valid_to,
             "priceDkkPerKwh": t.get("price_dkk_per_kwh"),
             "priceDkkPerM3": t.get("price_dkk_per_m3"),
             "motivationDkkPerKwhPerK": t.get("motivation_dkk_per_kwh_per_k"),
@@ -30,8 +50,7 @@ for u in ha["utilities"]:
             "fixedFeeDkkPerM2Year": t.get("fixed_fee_dkk_per_m2_year"),
             "sourceNote": (t.get("source_note") or "")[:400] or None,
         }
-        for t in tariffs
-        if t.get("year")
+        for valid_from, valid_to, t in periods(tariffs)
     ]
 
 source = io.open("lib/utilities.js", encoding="utf-8").read()
@@ -40,6 +59,7 @@ body, tail = rest.rsplit(";\n\nfunction byId", 1)
 rows = json.loads(body)
 
 added = 0
+skipped = []
 for row in rows:
     known = row.setdefault("tariffs", [])
     for tariff in tariff_by_id.get(row["id"], []):
@@ -47,12 +67,16 @@ for row in rows:
         if not overlaps:
             known.append(tariff)
             added += 1
+        else:
+            skipped.append(f"{row['id']} {tariff['validFrom']}..{tariff['validTo']}")
     known.sort(key=lambda t: t["validFrom"])
 
 header = head + "const UTILITIES = " + json.dumps(rows, ensure_ascii=False, indent=2) + ";\n\nfunction byId" + tail
 
 io.open("lib/utilities.js", "w", encoding="utf-8").write(header)
 print(f"{len(rows)} værker, {added} nye takster")
+if skipped:
+    print("perioden findes allerede, ikke ændret: " + ", ".join(skipped))
 for r in rows:
     periods = ", ".join(f"{t['validFrom']}..{t['validTo']} {t['priceDkkPerKwh']}" for t in r["tariffs"])
     print(f"  {r['name'][:30]:32} {periods or '-'}")

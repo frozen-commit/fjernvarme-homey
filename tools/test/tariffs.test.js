@@ -22,9 +22,12 @@ test('no two tariffs of a utility cover the same day', () => {
 
 test('a tariff only applies inside its period', () => {
   const kredslob = byId('kredslob');
-  assert.equal(tariffFor(kredslob, '2026-12-31'), null);
+  assert.equal(tariffFor(kredslob, '2025-12-31'), null);
+  assert.equal(tariffFor(kredslob, '2026-12-31').priceDkkPerKwh, 0.668);
   assert.equal(tariffFor(kredslob, '2027-01-01').priceDkkPerKwh, 0.7175);
   assert.equal(tariffFor(byId('struer-energi'), '2027-01-01'), null);
+  assert.equal(tariffFor(byId('frederikshavn-forsyning'), '2026-10-31'), null);
+  assert.equal(tariffFor(byId('frederikshavn-forsyning'), '2026-11-01').priceDkkPerKwh, 0.87375);
   assert.equal(tariffFor(byId('silkeborg-forsyning'), '2027-01-31').priceDkkPerKwh, 0.855);
   assert.equal(tariffFor(byId('silkeborg-forsyning'), '2027-02-01').priceDkkPerKwh, 1.04);
 });
@@ -63,24 +66,37 @@ test('the manual fields replace the tariff', () => {
 test('history days have their own cost, null without a tariff', () => {
   const priced = pricedHistory(
     [
+      { date: '2025-12-31', kwh: 10 },
       { date: '2026-12-31', kwh: 10 },
       { date: '2027-01-01', kwh: 10, ret: 28, fwd: 60 },
     ],
     { utilityId: 'kredslob' },
   );
-  assert.deepEqual(priced.map((point) => point.cost), [null, 6.96]);
+  assert.deepEqual(priced.map((point) => point.cost), [null, 6.68, 6.96]);
 });
 
-test('a sync before the tariff starts has kWh but no prices', async (t) => {
-  at(t, '2026-12-23');
+test('a sync after the tariff ended has kWh but no prices', async (t) => {
+  at(t, '2027-01-10');
   stubKmd(t, { day: day(60, 30) });
-  const { heat, economy, annual } = await runSync({ token: 'x', config: { utilityId: 'kredslob' } });
-  assert.equal(heat.kwhMonth, 21 * 60);
+  const { heat, economy, annual } = await runSync({ token: 'x', config: { utilityId: 'struer-energi' } });
+  assert.equal(heat.kwhMonth, 8 * 60);
   assert.equal(economy.noValidTariff, true);
   for (const key of ['priceDkkPerKwh', 'effectivePriceDkkPerKwh', 'costDay', 'costMonth', 'costYear']) {
     assert.equal(economy[key], null, key);
   }
   assert.equal(annual.costYearConsumption, null);
+});
+
+test('unknown fixed fees are not counted as 0', async (t) => {
+  at(t, '2026-12-23');
+  stubKmd(t, { day: day(60, 34) });
+  const estimate = async (utilityId) => (await runSync({ token: 'x', config: { utilityId, areaM2: 100 } })).annual;
+  const unknown = await estimate('kredslob');
+  assert.ok(unknown.costYearConsumption > 0);
+  assert.deepEqual([unknown.fixedFeeYear, unknown.costYearTotal, unknown.costYearEstimate], [null, null, null]);
+  const known = await estimate('struer-energi');
+  assert.equal(known.fixedFeeYear, 2000);
+  assert.equal(known.costYearEstimate, 8500 * 0.725 + 2000);
 });
 
 test('the year uses each day\'s own bonus, not the latest day\'s', async (t) => {

@@ -6,6 +6,8 @@
   applied on it. Where the app has no valid tariff it says so instead of showing
   a price; entering the heat price in the settings still works.
 - Fixed: 2027 prices were used for 2026 consumption at eight utilities.
+- The fixed fee and the expected year total are left empty when the utility's fixed
+  fees are unknown, instead of counting them as 0.
 - Fixed: the cooling bonus or fee is counted from the edge of the neutral band,
   tariffs with only a fee no longer give a fee below their limit, and yearly costs
   use each day's own bonus instead of the latest day's.
