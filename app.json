@@ -312,6 +312,20 @@
       "setable": false,
       "uiComponent": "sensor",
       "insights": true
+    },
+    "fjernvarme_price_volume": {
+      "type": "number",
+      "title": {
+        "en": "Volume charge (øre/kWh)",
+        "da": "m³-bidrag (øre/kWh)"
+      },
+      "units": "øre",
+      "decimals": 1,
+      "min": 0,
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "insights": true
     }
   },
   "flow": {

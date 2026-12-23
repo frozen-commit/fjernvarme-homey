@@ -124,13 +124,15 @@
         });
       }
 
-      /** Cost of some days, or null when one of them has no valid tariff. */
+      /** Cost of some days, or null when one of them has no figure. */
       function costOf(days) {
         return days.some((day) => day.cost == null) ? null : days.reduce((sum, day) => sum + day.cost, 0);
       }
 
-      function costText(cost, decimals) {
-        return cost == null ? ' · ingen gyldig takst for perioden' : ' · ca. ' + fmt(cost, decimals) + ' kr.';
+      function costText(days, decimals) {
+        const cost = costOf(days);
+        if (cost != null) return ' · ca. ' + fmt(cost, decimals) + ' kr.';
+        return days.some((day) => day.missing === 'tariff') ? ' · ingen gyldig takst for perioden' : ' · m³-tal mangler';
       }
 
       async function load() {
@@ -191,7 +193,7 @@
         const label = range === 'mtd' ? 'Denne måned · ' : range === 'ytd' ? 'År til dato · ' : '';
         baseStats =
           label + points.length + ' dage · ' + fmt(total, 0) + ' kWh · gns. ' + fmt(total / points.length, 1) + ' kWh' +
-          costText(costOf(points), 0);
+          costText(points, 0);
         document.getElementById('stats').textContent = baseStats;
         const fetched = data && data.fetchedAt ? new Date(data.fetchedAt) : null;
         const fetchedText = fetched
@@ -217,12 +219,12 @@
             }
             rect.classList.add('selected');
             const dayKwh = Number(rect.getAttribute('data-kwh')) || 0;
-            const dayCost = costOf(all.filter((point) => point.date === rect.getAttribute('data-date')));
+            const day = all.filter((point) => point.date === rect.getAttribute('data-date'));
             // The chosen day goes in the top line: the footer is easy to clip in
             // a small dashboard widget.
             document.getElementById('stats').textContent =
               fmtDay(rect.getAttribute('data-date')) + ' · ' + fmt(dayKwh, 1) + ' kWh' +
-              costText(dayCost, 2);
+              costText(day, 2);
             document.getElementById('foot').textContent = 'Tryk igen for at se perioden';
           });
         }

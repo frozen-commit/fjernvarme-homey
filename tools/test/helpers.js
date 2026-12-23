@@ -71,9 +71,10 @@ const isoDay = (time) => new Date(time).toISOString().slice(0, 10);
 /**
  * Replace KmdClient's network calls for one test.
  *
- * `day(date)` returns { kwh, ret, fwd } for each day up to `lagDays` ago.
+ * `day(date)` returns { kwh, ret, fwd, m3 } for each day up to `lagDays` ago.
+ * `units` are the heat meter's units, `calls` collects the series requested.
  */
-function stubKmd(t, { day, lagDays = 2 }) {
+function stubKmd(t, { day, lagDays = 2, units = ['kWh'], calls = [], partialDays = () => false }) {
   const { KmdClient, ZOOM_DAY, ZOOM_MONTH } = require('../../lib/kmd');
   const days = (from) => {
     const out = [];
@@ -83,13 +84,17 @@ function stubKmd(t, { day, lagDays = 2 }) {
   };
   const stub = (name, fn) => t.mock.method(KmdClient.prototype, name, fn);
   stub('getProfile', async () => ({ Customers: [{ Id: 1, Number: 2 }] }));
-  stub('getActiveMeters', async () => [{ ConsumptionType: 5, Id: 1, Units: [{ Name: 'kWh' }] }]);
+  stub('getActiveMeters', async () => [{ ConsumptionType: 5, Id: 1, Units: units.map((Name) => ({ Name })) }]);
   stub('getBalance', async () => null);
-  stub('getConsumptionTimeSeries', async ({ zoomLevel, dateFrom }) => {
+  stub('getConsumptionTimeSeries', async ({ unit, zoomLevel, dateFrom }) => {
+    calls.push({ unit: unit.Name, zoomLevel, from: isoDay(dateFrom) });
+    const figure = /m3|m³/i.test(unit.Name) ? 'm3' : 'kwh';
     const totals = new Map();
     for (const date of days(dateFrom)) {
+      if (zoomLevel !== ZOOM_MONTH && partialDays(date)) continue;
       const key = zoomLevel === ZOOM_MONTH ? `${date.slice(0, 7)}-01` : date;
-      totals.set(key, (totals.get(key) || 0) + day(date).kwh);
+      const value = day(date)[figure];
+      totals.set(key, value == null ? null : (totals.get(key) || 0) + value);
     }
     const Data = [...totals].map(([date, Value]) => ({ DateFrom: `${date}T00:00:00`, Value, IsComplete: true }));
     return { Series: [{ Data }] };

@@ -16,6 +16,7 @@ const DEFAULT_CONFIG = {
   utility: '0',
   mitidUserId: '',
   priceDkkPerKwh: 0,
+  priceDkkPerM3: 0,
   // 0 = use the utility's tariff
   bonusTemp: 0,
   penaltyTemp: 0,
