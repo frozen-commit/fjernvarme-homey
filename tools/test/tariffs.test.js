@@ -1,0 +1,119 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const { UTILITIES, byId } = require('../../lib/utilities');
+const { rateFor, tariffFor, expectedReturn, motivationFor, pricedHistory } = require('../../lib/tariffs');
+const { runSync } = require('../../lib/sync');
+const { stubKmd } = require('./helpers');
+
+const at = (t, date) => t.mock.timers.enable({ apis: ['Date'], now: new Date(`${date}T08:00:00Z`) });
+const day = (kwh, ret, fwd = 60) => () => ({ kwh, ret, fwd });
+
+test('no two tariffs of a utility cover the same day', () => {
+  for (const { id, tariffs } of UTILITIES) {
+    tariffs.forEach((tariff, i) => {
+      assert.ok(tariff.validFrom <= tariff.validTo, id);
+      if (i) assert.ok(tariffs[i - 1].validTo < tariff.validFrom, id);
+    });
+  }
+});
+
+test('a tariff only applies inside its period', () => {
+  const kredslob = byId('kredslob');
+  assert.equal(tariffFor(kredslob, '2025-12-31'), null);
+  assert.equal(tariffFor(kredslob, '2026-12-31').priceDkkPerKwh, 0.668);
+  assert.equal(tariffFor(kredslob, '2027-01-01').priceDkkPerKwh, 0.7175);
+  assert.equal(tariffFor(byId('struer-energi'), '2027-01-01'), null);
+  assert.equal(tariffFor(byId('frederikshavn-forsyning'), '2026-10-31'), null);
+  assert.equal(tariffFor(byId('frederikshavn-forsyning'), '2026-11-01').priceDkkPerKwh, 0.87375);
+  assert.equal(tariffFor(byId('silkeborg-forsyning'), '2027-01-31').priceDkkPerKwh, 0.855);
+  assert.equal(tariffFor(byId('silkeborg-forsyning'), '2027-02-01').priceDkkPerKwh, 1.04);
+});
+
+test('bonus and fee count from the edge of the band', () => {
+  const cases = [
+    // [utility, date, return, flow, expected, DKK/kWh]
+    ['energi-ikast', '2027-01-10', 30, 60, 37, 0], // only a fee, above 37
+    ['energi-ikast', '2027-01-10', 39, 60, 37, -0.0075],
+    ['frederiksberg-forsyning', '2026-12-10', 40, 60, 50, 0],
+    ['kredslob', '2027-01-10', 32, 60, 35, 0], // neutral 30-40
+    ['kredslob', '2027-01-10', 28, 60, 35, 0.0215],
+    ['kredslob', '2027-01-10', 42, 60, 35, -0.0215],
+    ['struer-energi', '2026-12-10', 34.5, 60, 34, 0], // 33-35 at 60 °C flow
+    ['struer-energi', '2026-12-10', 30, 60, 34, 0.03],
+    ['struer-energi', '2026-12-10', 34, 68, 31, -0.02], // 30-32 at 68 °C flow
+  ];
+  for (const [utilityId, date, ret, flow, expected, dkk] of cases) {
+    const rate = rateFor({ utilityId }, date);
+    assert.equal(expectedReturn(rate, flow), expected, utilityId);
+    assert.equal(motivationFor(rate, ret, flow), dkk, `${utilityId} ${ret} °C`);
+  }
+});
+
+test('a fee-only tariff with a curve gives a fee above it and no bonus below it', () => {
+  const rate = { price: 0.8, perK: 0.01, low: null, high: 40, curve: [[57, 49], [79, 30]] };
+  assert.equal(expectedReturn(rate, 57), 49);
+  assert.equal(motivationFor(rate, 45, 57), 0);
+  assert.equal(motivationFor(rate, 50, 57), -0.01);
+  assert.equal(motivationFor(rate, 32, 79), -0.02);
+});
+
+test('the manual fields replace the tariff', () => {
+  const config = { utilityId: 'struer-energi', bonusTemp: 20, penaltyTemp: 25, motivationPctPerK: 5, priceDkkPerKwh: 0.9 };
+  const rate = rateFor(config, '2026-12-10');
+  assert.equal(rate.price, 0.9);
+  assert.equal(motivationFor(rate, 27, 60), -0.1);
+  // empty fields are stored as 0 and mean "use the tariff"
+  assert.equal(rateFor({ ...config, priceDkkPerKwh: 0 }, '2026-12-10').price, 0.725);
+  // and a manual price also works where the app knows no tariff
+  assert.equal(rateFor({ utilityId: '', priceDkkPerKwh: 0.9 }, '2026-12-10').price, 0.9);
+});
+
+test('history days have their own cost, null without a tariff', () => {
+  const priced = pricedHistory(
+    [
+      { date: '2025-12-31', kwh: 10 },
+      { date: '2026-12-31', kwh: 10 },
+      { date: '2027-01-01', kwh: 10, ret: 28, fwd: 60 },
+    ],
+    { utilityId: 'kredslob' },
+  );
+  assert.deepEqual(priced.map((point) => point.cost), [null, 6.68, 6.96]);
+});
+
+test('a sync after the tariff ended has kWh but no prices', async (t) => {
+  at(t, '2027-01-10');
+  stubKmd(t, { day: day(60, 30) });
+  const { heat, economy, annual } = await runSync({ token: 'x', config: { utilityId: 'struer-energi' } });
+  assert.equal(heat.kwhMonth, 8 * 60);
+  assert.equal(economy.noValidTariff, true);
+  for (const key of ['priceDkkPerKwh', 'effectivePriceDkkPerKwh', 'costDay', 'costMonth', 'costYear']) {
+    assert.equal(economy[key], null, key);
+  }
+  assert.equal(annual.costYearConsumption, null);
+});
+
+test('unknown fixed fees are not counted as 0', async (t) => {
+  at(t, '2026-12-23');
+  stubKmd(t, { day: day(60, 34) });
+  const estimate = async (utilityId) => (await runSync({ token: 'x', config: { utilityId, areaM2: 100 } })).annual;
+  const unknown = await estimate('kredslob');
+  assert.ok(unknown.costYearConsumption > 0);
+  assert.deepEqual([unknown.fixedFeeYear, unknown.costYearTotal, unknown.costYearEstimate], [null, null, null]);
+  const known = await estimate('struer-energi');
+  assert.equal(known.fixedFeeYear, 2000);
+  assert.equal(known.costYearEstimate, 8500 * 0.725 + 2000);
+});
+
+test('the year uses each day\'s own bonus, not the latest day\'s', async (t) => {
+  at(t, '2026-12-23');
+  // Neutral all year, except a fee of 5 °C since 12 December.
+  stubKmd(t, { day: (date) => ({ kwh: 10, ret: date < '2026-12-12' ? 34 : 40, fwd: 60 }) });
+  const from = new Date('2026-01-01T00:00:00Z');
+  const { economy, annual, heat } = await runSync({ token: 'x', config: { utilityId: 'struer-energi' }, historyFrom: from });
+  assert.equal(economy.motivationDkkPerKwh, -0.05);
+  assert.equal(economy.costYear, Math.round(heat.kwhYear * 0.725 * 100) / 100);
+  assert.equal(annual.costYearConsumption, Math.round((heat.kwhYear * 0.725 + 10 * 10 * 0.05) * 100) / 100);
+});

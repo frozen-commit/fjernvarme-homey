@@ -128,9 +128,8 @@
         const height = svg.clientHeight || 150;
         const pad = 2;
         const withExpected = visible.filter((point) => point.expected != null);
-        const compare = visible.filter((point) => point.expected != null && point.ret != null);
-        const better = compare.filter((point) => point.ret < point.expected).length;
-        const worse = compare.length - better;
+        const better = visible.filter((point) => point.degrees > 0).length;
+        const worse = visible.filter((point) => point.degrees < 0).length;
 
         const values = [];
         for (const point of visible) {
@@ -146,7 +145,6 @@
         const barWidth = Math.max(slot - 0.8, 0.7);
         let markup = '';
         visible.forEach((point, index) => {
-          const under = point.expected != null && point.ret < point.expected;
           const x = pad + index * slot;
           const y = yFor(point.ret);
           markup +=
@@ -154,10 +152,11 @@
             '<rect class="bar" data-date="' + point.date + '" data-ret="' + point.ret +
             '" data-fwd="' + (point.fwd == null ? '' : point.fwd) +
             '" data-expected="' + (point.expected == null ? '' : point.expected) +
+            '" data-degrees="' + (point.degrees == null ? '' : point.degrees) +
             '" data-kwh="' + (point.kwh == null ? '' : point.kwh) +
             '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) +
             '" height="' + (height - pad - y).toFixed(1) + '" rx="1" fill="' +
-            (point.expected == null ? 'currentColor' : under ? GOOD : BAD) + '"></rect></g>';
+            (point.degrees > 0 ? GOOD : point.degrees < 0 ? BAD : 'currentColor') + '"></rect></g>';
         });
 
         // dashed line for the neutral temperature the tariff expects each day
@@ -185,7 +184,7 @@
 
         baseStats =
           visible.length + ' dage · gns. ' + fmt(average, 1) + ' °C' +
-          (better + worse ? ' · ' + better + ' under, ' + worse + ' over' : '');
+          (better + worse ? ' · ' + better + ' med bonus, ' + worse + ' med gebyr' : '');
         document.getElementById('stats').textContent = baseStats;
         baseCaption =
           fmtDay(visible[0].date) + ' – ' + fmtDay(visible[visible.length - 1].date) +
@@ -210,9 +209,9 @@
             const expected = rect.getAttribute('data-expected');
             let text = fmtDay(rect.getAttribute('data-date')) + ' · retur ' + fmt(ret, 1) + ' °C';
             if (expected) {
-              const diff = ret - Number(expected);
               text += ' · forventet ' + fmt(Number(expected), 1) + ' °C';
-              text += ' (' + (diff <= 0 ? 'bonus ' : 'gebyr ') + fmt(Math.abs(diff), 1) + ' °C)';
+              const degrees = Number(rect.getAttribute('data-degrees'));
+              text += degrees === 0 ? ' (neutral)' : ' (' + (degrees > 0 ? 'bonus ' : 'gebyr ') + fmt(Math.abs(degrees), 1) + ' °C)';
             }
             if (fwd) text += ' · frem ' + fmt(Number(fwd), 1) + ' °C';
             document.getElementById('stats').textContent = text;

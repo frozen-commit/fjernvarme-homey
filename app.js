@@ -7,6 +7,7 @@ const { AuthRequiredError } = require('./lib/auth');
 const { MitidLoginSession } = require('./lib/nemlogin');
 const { runSync } = require('./lib/sync');
 const { historyWindow } = require('./lib/history');
+const { toNumber } = require('./lib/tariffs');
 const { framesToDataUris } = require('./lib/qr');
 
 const DEFAULT_CONFIG = {
@@ -15,20 +16,23 @@ const DEFAULT_CONFIG = {
   utility: '0',
   mitidUserId: '',
   priceDkkPerKwh: 0,
-  bonusTemp: 30,
-  penaltyTemp: 40,
-  motivationPctPerK: 0,
+  // 0 = use the utility's tariff
+  bonusTemp: 0,
+  penaltyTemp: 0,
+  motivationPctPerK: 0, // øre per °C, despite the name
   notifyOtp: true,
   staleDays: 3,
   monthCostThreshold: 0, // 0 = off; DKK amount that fires the monthly trigger
   areaM2: 0,
 };
 
+const SETTINGS_VERSION = 2;
 const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 5 * 60 * 1000;
 
 module.exports = class FjernvarmeApp extends Homey.App {
   async onInit() {
+    this._migrateSettings();
     this.config = { ...DEFAULT_CONFIG, ...(this.homey.settings.get('config') || {}) };
     this.snapshot = this.homey.settings.get('snapshot') || null;
     this.status = this.homey.settings.get('status') || { state: 'idle', message: '' };
@@ -49,6 +53,28 @@ module.exports = class FjernvarmeApp extends Homey.App {
     this._registerFlowCards();
     this._startStaleCheck();
     this.log('Fjernvarme initialised', JSON.stringify({ plant: this.config.plant, utility: this.config.utility }));
+  }
+
+  /** One-off changes to what earlier versions stored. */
+  _migrateSettings() {
+    const { settings } = this.homey;
+    if (Number(settings.get('settingsVersion')) >= SETTINGS_VERSION) return;
+    // Versions up to 1.0.2 stored the login cookies of every sync without using them.
+    settings.unset('session');
+    // Those versions could also leave holes in the history. Without this date the
+    // next sync reads everything again.
+    settings.unset('historyFetchedAt');
+    // 30 and 40 were defaults that had no effect. The limits are used now, so an
+    // untouched default must mean "use the tariff".
+    const config = settings.get('config');
+    if (config) {
+      settings.set('config', {
+        ...config,
+        bonusTemp: config.bonusTemp === 30 ? 0 : config.bonusTemp,
+        penaltyTemp: config.penaltyTemp === 40 ? 0 : config.penaltyTemp,
+      });
+    }
+    settings.set('settingsVersion', SETTINGS_VERSION);
   }
 
   async onUninit() {
@@ -289,6 +315,15 @@ module.exports = class FjernvarmeApp extends Homey.App {
       .catch((err) => this.error('notification fejlede', err));
   }
 
+  _historyWindow() {
+    return historyWindow({
+      lastFetchedAt: this.homey.settings.get('historyFetchedAt') || null,
+      dataSince: this.snapshot && this.snapshot.dataSince,
+      history: this.snapshot && this.snapshot.history,
+      full: Boolean(this._forceFull),
+    });
+  }
+
   /** Complete the approved login and run one sync. */
   async completeLoginAndSync() {
     if (!this._login) throw new Error('Ingen aktiv MitID-session');
@@ -296,24 +331,17 @@ module.exports = class FjernvarmeApp extends Homey.App {
     this._syncing = true;
     try {
       const { accessToken, jar } = await this._login.complete();
-      this.setJar(jar);
       this._login = null;
       this._loginStartedAt = 0;
-      const window = historyWindow({
-        lastFetchedAt: this.homey.settings.get('historyFetchedAt') || null,
-        dataSince: this.snapshot && this.snapshot.dataSince,
-        full: Boolean(this._forceFull),
-      });
       const snapshot = await runSync({
         token: accessToken,
         jar,
         config: this.config,
         login: this._lastLogin || null,
         history: (this.snapshot && this.snapshot.history) || [],
-        historyFrom: window,
+        historyFrom: this._historyWindow(),
         log: (...args) => this.log(...args),
       });
-      this._forceFull = false;
       await this._store(snapshot, 'MitID');
       return snapshot;
     } catch (err) {
@@ -349,7 +377,11 @@ module.exports = class FjernvarmeApp extends Homey.App {
     this.snapshot = snapshot;
     this.homey.settings.set('snapshot', snapshot);
     this.homey.settings.set('lastSyncAt', snapshot.fetchedAt);
-    this.homey.settings.set('historyFetchedAt', snapshot.fetchedAt);
+    // Only when the history was read; otherwise the next sync would skip the gap.
+    if (snapshot.historyFetched) {
+      this.homey.settings.set('historyFetchedAt', snapshot.fetchedAt);
+      this._forceFull = false;
+    }
     this._setStatus({ state: 'ok', message: `Synkroniseret (${how})`, at: snapshot.fetchedAt });
     await this._publish(snapshot);
     return snapshot;
@@ -372,20 +404,14 @@ module.exports = class FjernvarmeApp extends Homey.App {
     this._setStatus({ state: 'syncing', message: 'Henter data fra KMD…' });
     try {
       const login = await this._resolveLogin();
-      const window = historyWindow({
-        lastFetchedAt: this.homey.settings.get('historyFetchedAt') || null,
-        dataSince: this.snapshot && this.snapshot.dataSince,
-        full: Boolean(this._forceFull),
-      });
       const snapshot = await runSync({
         jar,
         config: this.config,
         login,
         history: (this.snapshot && this.snapshot.history) || [],
-        historyFrom: window,
+        historyFrom: this._historyWindow(),
         log: (...a) => this.log(...a),
       });
-      this._forceFull = false;
       this.setJar(jar);
       return await this._store(snapshot, reason);
     } catch (err) {
@@ -425,10 +451,10 @@ module.exports = class FjernvarmeApp extends Homey.App {
   async _evaluateTriggers(snapshot) {
     try {
       const temps = snapshot.temps || {};
-      const actual = Number(temps.returnTemp);
-      const expected = Number(temps.expectedReturnTemp);
+      const actual = toNumber(temps.returnTemp);
+      const expected = toNumber(temps.expectedReturnTemp);
       const wasOver = Boolean(this.homey.settings.get('flagOverExpected'));
-      const isOver = Number.isFinite(actual) && Number.isFinite(expected) && actual > expected;
+      const isOver = actual != null && expected != null && actual > expected;
       this.homey.settings.set('flagOverExpected', isOver);
       if (!isOver || wasOver) return;
       const card = this.homey.flow.getTriggerCard('return_over_expected');

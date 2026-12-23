@@ -2,6 +2,7 @@
 
 const { CookieJar } = require('./lib/http');
 const { AuthRequiredError } = require('./lib/auth');
+const { danishDate, pricedHistory, tariffFor, toNumber } = require('./lib/tariffs');
 
 const IDENTITY_HOST = 'easy-energy-identity.kmd.dk';
 const PORTAL_HOST = 'minforsyning-2.kmd.dk';
@@ -42,22 +43,26 @@ module.exports = {
   /** GET /utilities - the named KMD utility list for the picker */
   async utilities({ homey }) {
     const { UTILITIES } = require('./lib/utilities');
+    const today = danishDate();
     return {
       current: homey.app.config.utilityId || '',
-      utilities: UTILITIES.map((u) => ({
-        id: u.id,
-        name: u.name,
-        city: u.city,
-        portalUrl: u.portalUrl,
-        loginType: u.login ? u.login.loginType : null,
-        utilityCode: u.login ? u.login.utilityCode : null,
-        priceDkkPerKwh: u.tariff ? u.tariff.priceDkkPerKwh : null,
-        tariffYear: u.tariff ? u.tariff.year : null,
-        bonusTemp: u.tariff ? u.tariff.bonusTemp : null,
-        penaltyTemp: u.tariff ? u.tariff.penaltyTemp : null,
-        motivationDkkPerKwhPerK: u.tariff ? u.tariff.motivationDkkPerKwhPerK : null,
-        supported: !!u.login,
-      })),
+      utilities: UTILITIES.map((u) => {
+        const tariff = tariffFor(u, today) || {};
+        return {
+          id: u.id,
+          name: u.name,
+          city: u.city,
+          portalUrl: u.portalUrl,
+          loginType: u.login ? u.login.loginType : null,
+          utilityCode: u.login ? u.login.utilityCode : null,
+          priceDkkPerKwh: toNumber(tariff.priceDkkPerKwh),
+          tariffYear: tariff.validFrom ? tariff.validFrom.slice(0, 4) : null,
+          bonusTemp: toNumber(tariff.bonusTemp),
+          penaltyTemp: toNumber(tariff.penaltyTemp),
+          motivationDkkPerKwhPerK: toNumber(tariff.motivationDkkPerKwhPerK),
+          supported: !!u.login,
+        };
+      }),
     };
   },
 
@@ -72,7 +77,10 @@ module.exports = {
       historyFetchedAt: homey.settings.get('historyFetchedAt') || null,
       session: { present: !jar.isEmpty(), hosts: summariseCookies(jar) },
       login: app.loginState,
-      snapshot: app.snapshot,
+      snapshot: app.snapshot && {
+        ...app.snapshot,
+        history: pricedHistory(app.snapshot.history, app.config),
+      },
     };
   },
 

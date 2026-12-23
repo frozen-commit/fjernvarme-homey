@@ -331,6 +331,9 @@
           'price.saved': 'Gemt',
           'price.tariff': 'Takst {year}: {price} \u00f8re/kWh',
           'price.band': 'neutralt retur {min}-{max} °C',
+          'price.feeOver': 'gebyr over {max} °C',
+          'price.noTariff': 'Ingen gyldig takst for perioden',
+          'price.noTariffHint': 'Appen har ingen takst for værket, der gælder i dag. Indtast varmeprisen selv for at få priser.',
           'history.title': 'Forbrugshistorik',
           'history.mtd': 'Denne måned',
           'history.ytd': 'År til dato',
@@ -421,6 +424,9 @@
           'price.saved': 'Saved',
           'price.tariff': 'Tariff {year}: {price} oere/kWh',
           'price.band': 'neutral return {min}-{max} °C',
+          'price.feeOver': 'fee above {max} °C',
+          'price.noTariff': 'No valid tariff for the period',
+          'price.noTariffHint': 'The app has no tariff for this utility that applies today. Enter the heat price yourself to get prices.',
           'history.title': 'Consumption history',
           'history.mtd': 'This month',
           'history.ytd': 'Year to date',
@@ -581,13 +587,16 @@
           if (!u) { $('utilityHint').textContent = ''; return; }
           const kind = u.loginType === 'plugin' ? 'KMD plugin-client' : 'Min Forsyning 2';
           $('utilityHint').textContent = u.portalUrl + ' · ' + kind + (u.utilityCode ? ' · ' + u.utilityCode : '');
-          if (u.priceDkkPerKwh) $('price').placeholder = fmtNum(u.priceDkkPerKwh * 100, 1);
-          if (u.bonusTemp != null) $('bonusTemp').placeholder = fmtNum(u.bonusTemp, 1);
-          if (u.penaltyTemp != null) $('penaltyTemp').placeholder = fmtNum(u.penaltyTemp, 1);
-          if (u.motivationDkkPerKwhPerK != null) $('motivation').placeholder = fmtNum(u.motivationDkkPerKwhPerK * 100, 1);
+          const hint = (value, decimals) => (value ? fmtNum(value, decimals) : '');
+          $('price').placeholder = hint(u.priceDkkPerKwh * 100, 1);
+          $('bonusTemp').placeholder = hint(u.bonusTemp, 1);
+          $('penaltyTemp').placeholder = hint(u.penaltyTemp, 1);
+          $('motivation').placeholder = hint(u.motivationDkkPerKwhPerK * 100, 1);
           const parts = [];
           if (u.priceDkkPerKwh) parts.push(t('price.tariff', { year: u.tariffYear, price: fmtNum(u.priceDkkPerKwh * 100, 1) }));
-          if (u.bonusTemp != null && u.penaltyTemp != null) parts.push(t('price.band', { min: u.bonusTemp, max: u.penaltyTemp }));
+          else parts.push(t('price.noTariffHint'));
+          if (!u.bonusTemp && u.penaltyTemp) parts.push(t('price.feeOver', { max: u.penaltyTemp }));
+          else if (u.bonusTemp && u.penaltyTemp) parts.push(t('price.band', { min: u.bonusTemp, max: u.penaltyTemp }));
           $('tariffHint').textContent = parts.join(' · ');
         }
 
@@ -598,8 +607,8 @@
           $('utility').value = c.utility || '';
           $('mitidUserId').value = c.mitidUserId || '';
           $('price').value = c.priceDkkPerKwh ? Number((c.priceDkkPerKwh * 100).toFixed(1)) : '';
-          $('bonusTemp').value = c.bonusTemp && c.bonusTemp !== 30 ? c.bonusTemp : '';
-          $('penaltyTemp').value = c.penaltyTemp && c.penaltyTemp !== 40 ? c.penaltyTemp : '';
+          $('bonusTemp').value = c.bonusTemp ? c.bonusTemp : '';
+          $('penaltyTemp').value = c.penaltyTemp ? c.penaltyTemp : '';
           $('motivation').value = c.motivationPctPerK ? c.motivationPctPerK : '';
           $('notifyOtp').checked = c.notifyOtp !== false;
           $('areaM2').value = c.areaM2 ? c.areaM2 : '';
@@ -627,9 +636,9 @@
 
           const annual = snap.annual || null;
           if (annual) {
-            $('aFixed').textContent = fmtNum(annual.fixedFeeYear, 2) + ' kr.';
+            $('aFixed').textContent = annual.fixedFeeYear == null ? '–' : fmtNum(annual.fixedFeeYear, 2) + ' kr.';
             $('aYtd').textContent =
-              annual.costYearConsumption == null ? '–' : fmtNum(annual.costYearConsumption, 0) + ' kr.';
+              annual.costYearConsumption == null ? t('price.noTariff') : fmtNum(annual.costYearConsumption, 0) + ' kr.';
             $('aEstimate').textContent =
               annual.costYearEstimate == null ? '–' : fmtNum(annual.costYearEstimate, 0) + ' kr.';
             const hints = [];
@@ -655,6 +664,10 @@
                 ? t('price.rebate', { value: fmtNum(Math.abs(mot) * 100, 1) })
                 : t('price.surcharge', { value: fmtNum(Math.abs(mot) * 100, 1) }));
             $('dPrice').textContent = eff + note;
+          } else {
+            $('dPrice').textContent = econ.priceDkkPerKwh != null
+              ? fmtNum(econ.priceDkkPerKwh * 100, 1) + ' ' + t('unit.oere') + '/kWh'
+              : t('price.noTariff');
           }
           }
 
@@ -807,7 +820,6 @@
 
         let histRange = 'all'; // 'mtd' | 'ytd' | 'all'
         let histCaption = '';
-        let histPrice = null;
 
         /** First day of the current month / year, or null for everything. */
         function histCutoff(mode) {
@@ -819,6 +831,14 @@
           if (mode === 'mtd') return iso(now.getFullYear(), now.getMonth(), 1);
           if (mode === 'ytd') return iso(now.getFullYear(), 0, 1);
           return null;
+        }
+
+        /** Cost of some days, or null when one of them has no valid tariff. */
+        function costOf(days) {
+          return days.some((day) => day.cost == null) ? null : days.reduce((sum, day) => sum + day.cost, 0);
+        }
+        function costText(cost, decimals) {
+          return ' · ' + (cost == null ? t('price.noTariff').toLowerCase() : t('history.cost', { value: fmtNum(cost, decimals) }));
         }
 
         function drawHistory() {
@@ -861,18 +881,10 @@
             ' stroke-dasharray="3,3" opacity="0.6"></line>';
           svg.innerHTML = markup;
 
-          const economy = (state.snapshot && state.snapshot.economy) || {};
-          const unitPrice = Number.isFinite(Number(economy.effectivePriceDkkPerKwh))
-            ? Number(economy.effectivePriceDkkPerKwh)
-            : Number.isFinite(Number(economy.priceDkkPerKwh))
-              ? Number(economy.priceDkkPerKwh)
-              : null;
-          histPrice = unitPrice;
-          const cost = unitPrice ? total * unitPrice : null;
           $('histStats').textContent =
             t('history.days', { n: points.length }) + ' · ' + fmtNum(total, 0) + ' kWh · ' +
             t('history.avg') + ' ' + fmtNum(total / points.length, 1) + ' kWh' +
-            (cost != null ? ' · ' + t('history.cost', { value: fmtNum(cost, 0) }) : '');
+            costText(costOf(points), 0);
           histCaption = t('history.range', {
             from: fmtDay(points[0].date),
             to: fmtDay(points[points.length - 1].date),
@@ -891,10 +903,10 @@
               }
               rect.classList.add('selected');
               const dayKwh = Number(rect.getAttribute('data-kwh')) || 0;
-              const dayCost = histPrice ? dayKwh * histPrice : null;
+              const dayCost = costOf(points.filter((p) => p.date === rect.getAttribute('data-date')));
               $('histRange').textContent =
                 fmtDay(rect.getAttribute('data-date')) + ': ' + fmtNum(dayKwh, 1) + ' kWh' +
-                (dayCost != null ? ' · ' + t('history.cost', { value: fmtNum(dayCost, 2) }) : '');
+                costText(dayCost, 2);
             });
           }
         }

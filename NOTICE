@@ -14,6 +14,7 @@ Third-party components and prior work
      @saturate/mitid 0.4.0 (MIT), a Node.js port of Hundter/MitID-BrowserClient.
    - The HTTP transport was replaced with this project's own cookie-aware
      client; the SRP and app-authenticator logic is unchanged.
+   - Copyright (c) 2024 Saturate. The full licence text is in lib/mitid/LICENSE.
    - https://www.npmjs.com/package/@saturate/mitid
    - https://github.com/Hundter/MitID-BrowserClient
 

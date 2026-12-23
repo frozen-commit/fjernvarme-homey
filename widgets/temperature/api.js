@@ -8,8 +8,8 @@
  * widget can show which days earned a cooling bonus and which cost a fee.
  */
 
-const { neutralReturnTemp } = require('../../lib/sync');
 const { byId } = require('../../lib/utilities');
+const { rateFor, expectedReturn, degreesOutside } = require('../../lib/tariffs');
 
 module.exports = {
   async temperatures({ homey }) {
@@ -17,18 +17,19 @@ module.exports = {
     const snapshot = app.snapshot || {};
     const config = app.config || {};
     const utility = byId(config.utilityId);
-    const tariff = (utility && utility.tariff) || null;
 
     const history = Array.isArray(snapshot.history) ? snapshot.history : [];
     const points = history
       .filter((point) => point && point.date && Number(point.ret) > 0)
       .map((point) => {
-        const expected = neutralReturnTemp(tariff, point.fwd);
+        const rate = rateFor(config, point.date);
         return {
           date: point.date,
           ret: Number(point.ret),
           fwd: Number.isFinite(Number(point.fwd)) ? Number(point.fwd) : null,
-          expected: expected == null ? null : Number(expected),
+          expected: expectedReturn(rate, point.fwd),
+          // degrees with a bonus (+) or a fee (-); 0 inside the neutral band
+          degrees: degreesOutside(rate, point.ret, point.fwd),
           kwh: Number(point.kwh) || 0,
         };
       });
