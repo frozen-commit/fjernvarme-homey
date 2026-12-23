@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2.0 (not released)
+
+- The price per m³ of circulating heating water is now part of the costs at the
+  utilities that charge it: Envafors, Kalundborg, Lolland (both areas) and
+  Kerteminde. It is included per day, month and year, in the history and in the
+  yearly cost. Those figures were too low before.
+- Because the monthly cost includes the m³ charge, the "Monthly cost crossed the
+  limit" and "Monthly cost is above" flow cards can start earlier in the month for
+  these utilities. That is intended. Raise the limit if you want the old timing.
+- "Your price" is still the energy price with bonus or fee. The m³ charge has its own
+  line in øre/kWh, from the latest day, and its own sensor on the device.
+- New field for the price per m³ in the settings, for utilities and price areas
+  that are not in the list.
+- The expected year total uses your own measured m³ per kWh from the last year.
+  Without m³ figures the charge is left out of the estimate and the app says so.
+- If a day's m³ figure is missing, the cost is left empty instead of being too low.
+  The first sync after the update reads the m³ figures for the whole history.
+
 ## 1.1.0
 
 - Tariffs have a validity period and every day is priced with the tariff that

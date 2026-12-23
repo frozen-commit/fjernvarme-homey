@@ -153,12 +153,14 @@
 
           document.getElementById('vPrice').textContent =
             data.priceOere == null ? '–' : fmt(data.priceOere, 1) + ' øre/kWh';
-          document.getElementById('sPrice').textContent =
+          const bonusText =
             data.bonusOere == null || data.bonusOere === 0 || data.noValidTariff
               ? (data.noValidTariff ? 'ingen gyldig takst' : '')
               : data.bonusOere > 0
                 ? 'rabat ' + fmt(data.bonusOere, 1) + ' øre'
                 : 'gebyr ' + fmt(Math.abs(data.bonusOere), 1) + ' øre';
+          const volumeText = data.volumeOere == null ? '' : '+ m³-bidrag ' + fmt(data.volumeOere, 1) + ' øre';
+          document.getElementById('sPrice').textContent = [bonusText, volumeText].filter(Boolean).join(' ');
 
           document.getElementById('vMonth').textContent =
             data.kwhMonth == null ? '–' : fmt(data.kwhMonth, 0) + ' kWh';

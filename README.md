@@ -21,9 +21,10 @@ portal through KMD's Easy Energy / Min Forsyning 2 platform.
 | `fjernvarme_balance` | Balance on the account (DKK) |
 | `meter_water` | Circulating water year to date (m³) |
 | `fjernvarme_price` | Heat price from the utility tariff (øre/kWh) |
-| `fjernvarme_price_effective` | What you actually pay: tariff minus the cooling bonus (øre/kWh) |
-| `fjernvarme_cost_day` | Cost for the latest day (DKK) |
-| `fjernvarme_cost_month` | Cost month to date (DKK) |
+| `fjernvarme_price_effective` | Energy price minus the cooling bonus or plus the fee (øre/kWh), without any m³ charge |
+| `fjernvarme_price_volume` | m³ charge of the latest day spread over its kWh (øre/kWh). Only added for utilities that charge per m³ |
+| `fjernvarme_cost_day` | Cost for the latest day (DKK), including any m³ charge |
+| `fjernvarme_cost_month` | Cost month to date (DKK), including any m³ charge |
 | `fjernvarme_motivation` | Cooling bonus, positive, or penalty, negative (øre/kWh) |
 | `fjernvarme_last_sync` | When data was last fetched |
 
@@ -55,6 +56,10 @@ The threshold for `month_cost_threshold` is an app setting rather than a flow
 argument, because Homey matches a trigger's own arguments and the app cannot know
 which values a user configured in their flows.
 
+At utilities that charge per m³ the monthly cost includes that charge since 1.2.0,
+so `month_cost_threshold` and `month_cost_over` can start earlier in the month than
+before. That is intended: the earlier figure was too low.
+
 ## Consumption history and Homey Insights
 
 Homey's Insights can only store a value at the moment the app writes it, and a
@@ -79,7 +84,7 @@ Three widgets are included:
 | --- | --- |
 | `history` | Daily kWh bars with an average line, the cost for the visible period, and a tap per day |
 | `temperature` | Daily return temperature, green with a bonus / red with a fee for that day's flow, with dashed expected and dotted average lines |
-| `now` | Compact tiles: return (with expected), flow (with cooling), latest day, your price (with bonus or fee), month to date, balance, last sync |
+| `now` | Compact tiles: return (with expected), flow (with cooling), latest day, your price (with bonus or fee, and the m³ charge next to it), month to date, balance, last sync |
 
 The same history is available as a Homey **dashboard widget**
 (`widgets/history`), which bypasses the Insights limitation entirely: the widget
@@ -88,7 +93,7 @@ calls its own API and draws the bars itself.
 * `app.json` → `widgets.history` declares name, height and API route. The
   `widgets` key is an object keyed by widget id, not an array.
 * `widgets/history/api.js` returns `snapshot.history` with the cost of each day
-  (kWh × that day's tariff minus its cooling bonus), so the widget can add up the
+  (kWh × that day's tariff minus its cooling bonus, plus any m³ charge), so the widget can add up the
   visible period.
 * `widgets/history/public/index.html` renders the chart with the Homey widget CSS
   variables (`.homey-widget`, `--homey-su-*`, `--homey-color-blue`).
@@ -116,7 +121,7 @@ nearest tariff. Add a new year as another entry and leave the old one in place.
 | --- | --- |
 | `validFrom`, `validTo` | `"yyyy-mm-dd"`, both days included. Periods of one utility are sorted and never overlap |
 | `priceDkkPerKwh` | DKK per kWh incl. VAT. `null` = no price for the period |
-| `priceDkkPerM3` | DKK per m³ incl. VAT or `null`. Stored, but not used in any cost yet |
+| `priceDkkPerM3` | DKK per m³ of circulating heating water incl. VAT. `0` or `null` = the utility does not charge it |
 | `fixedFeeDkkPerYear`, `fixedFeeDkkPerM2Year` | DKK incl. VAT. Both `null` = unknown, so no yearly total. One `null` = that fee does not exist |
 | `motivationDkkPerKwhPerK` | DKK per kWh per °C, the same rate for bonus and fee. `null` = no amount is calculated |
 | `bonusTemp` | Bonus below this return temperature. `0` or `null` = no bonus |
@@ -124,8 +129,14 @@ nearest tariff. Add a new year as another entry and leave the old one in place.
 | `neutralCurve` | Optional, `[[flow, return], ...]` with at least two points: the middle of the band for each flow temperature, or the fee limit when there is no bonus. The band keeps its width, `penaltyTemp - bonusTemp` |
 | `sourceNote` | Text, not shown in the app |
 
-The bonus or fee is counted from the edge of the neutral band. The heat price, limits and incentive a user enters
-in the settings replace the tariff on all days.
+The bonus or fee is counted from the edge of the neutral band. The heat price, m³ price, limits and
+incentive a user enters in the settings replace the tariff on all days.
+
+The m³ charge is priced from the heat meter's own volume (`circulation`), never
+from the tap water meter (`water`). It is part of the cost per day, month and year.
+It is not part of "Din pris", which stays energy plus bonus or fee; it has its own
+line in øre/kWh, calculated from the latest day. When a utility charges per m³ and
+a day has no m³ figure, the cost is empty and the app says that the figure is missing.
 
 ## Yearly cost
 
@@ -136,6 +147,9 @@ from the floor area (85 kWh/m²/year, a typical Danish detached-house norm) and
 not from the consumption so far, because extrapolating the October/November peak
 season to twelve months over-estimates by a factor of two or more. Without a
 floor area the card shows the fixed fee and the year-to-date figures only.
+
+A m³ charge is added to the estimate with the m³ per kWh measured over the last
+year. Without any m³ figures it is left out, and the card says so.
 
 ## Settings
 

@@ -161,6 +161,7 @@
         <dt data-i18n="data.year">År til dato</dt><dd id="dYear">–</dd>
         <dt data-i18n="data.returnTemp">Returtemperatur</dt><dd id="dReturn">–</dd>
         <dt data-i18n="data.yourPrice">Din pris</dt><dd id="dPrice">–</dd>
+        <dt id="dVolumeLabel" data-i18n="data.volume" hidden>m³-bidrag oven i</dt><dd id="dVolume" hidden>–</dd>
         <dt></dt><dd id="dataSince" class="hint"></dd>
       </div>
     </div>
@@ -204,11 +205,12 @@
       <div id="tariffHint" class="hint" style="margin-bottom:10px"></div>
       <div class="row">
         <div><label for="price" data-i18n="price.kwh">Varmepris (&oslash;re/kWh)</label><input id="price" type="number" step="0.1" /></div>
+        <div><label for="priceM3" data-i18n="price.m3">Pris pr. m³ (kr.)</label><input id="priceM3" type="number" step="0.01" min="0" /></div>
         <div><label for="bonusTemp" data-i18n="price.bonus">Bonus under (°C)</label><input id="bonusTemp" type="number" step="0.5" /></div>
         <div><label for="penaltyTemp" data-i18n="price.penalty">Gebyr over (°C)</label><input id="penaltyTemp" type="number" step="0.5" /></div>
         <div><label for="motivation" data-i18n="price.motivation">Motivation (&oslash;re/&deg;C)</label><input id="motivation" type="number" step="0.1" /></div>
       </div>
-      <div class="hint" style="margin-top:6px" data-i18n="price.emptyHint">Tomme felter betyder at værkets takst bruges.</div>
+      <div class="hint" style="margin-top:6px" data-i18n="price.emptyHint">Tomme felter betyder at værkets takst bruges. m³-prisen gælder fjernvarmevandet gennem varmemåleren, ikke brugsvand, og lægges oven i varmeprisen.</div>
       <div class="row" style="margin-top:12px">
         <div><label for="areaM2" data-i18n="price.area">Boligareal (m²)</label><input id="areaM2" type="number" step="1" min="0" /></div>
         <div><label for="staleDays" data-i18n="price.staleDays">Påmindelse efter (dage uden sync)</label><input id="staleDays" type="number" step="1" min="1" max="60" /></div>
@@ -297,6 +299,8 @@
           'data.year': 'År til dato',
           'data.returnTemp': 'Returtemperatur',
           'data.yourPrice': 'Din pris',
+          'data.volume': 'm³-bidrag oven i',
+          'data.volumeValue': '{value} øre/kWh ({price} kr. pr. m³, seneste døgn)',
           'data.since': 'KMD har data fra {month}, tidligere måneder er tomme.',
           'annual.title': 'Årsudgift',
           'annual.fixed': 'Fast bidrag pr. år',
@@ -304,6 +308,8 @@
           'annual.estimate': 'Forventet år i alt',
           'annual.areaHint': 'Indtast boligareal under Priser for at få det faste bidrag med.',
           'annual.basis': 'Skøn ud fra areal og {norm} kWh/m²/år, dvs. ca. {kwh} kWh/år. Ikke fra forbruget hidtil.',
+          'annual.volume': 'm³-delen bruger dine målte {ratio} m³ pr. kWh.',
+          'annual.noVolume': 'm³-bidraget er ikke med i skønnet, fordi appen mangler m³-tal.',
           'utility.title': 'Forsyningsselskab',
           'utility.select': 'Vælg dit fjernvarmeværk',
           'utility.save': 'Gem værk',
@@ -315,13 +321,16 @@
           'utility.unverified': 'ikke verificeret',
           'price.title': 'Priser og afkøling',
           'price.kwh': 'Varmepris (\u00f8re/kWh)',
+          'price.m3': 'Pris pr. m³ (kr.)',
+          'price.tariffM3': '{price} kr. pr. m³ fjernvarmevand',
+          'price.noVolume': 'm³-tal mangler',
           'price.bonus': 'Bonus under (°C)',
           'price.penalty': 'Gebyr over (°C)',
           'price.motivation': 'Motivation (øre/°C)',
           'price.area': 'Boligareal (m²)',
           'price.staleDays': 'Påmindelse efter (dage uden sync)',
           'price.costThreshold': 'Varsel når månedspris over (kr., 0 = fra)',
-          'price.emptyHint': 'Tomme felter betyder at værkets takst bruges.',
+          'price.emptyHint': 'Tomme felter betyder at værkets takst bruges. m³-prisen gælder fjernvarmevandet gennem varmemåleren, ikke brugsvand, og lægges oven i varmeprisen.',
           'unit.oere': '\u00f8re',
           'price.rebate': 'rabat {value} \u00f8re',
           'price.surcharge': 'gebyr {value} \u00f8re',
@@ -333,7 +342,7 @@
           'price.band': 'neutralt retur {min}-{max} °C',
           'price.feeOver': 'gebyr over {max} °C',
           'price.noTariff': 'Ingen gyldig takst for perioden',
-          'price.noTariffHint': 'Appen har ingen takst for værket, der gælder i dag. Indtast varmeprisen selv for at få priser.',
+          'price.noTariffHint': 'Appen har ingen takst for værket, der gælder i dag. Indtast varmeprisen selv for at få priser, og m³-prisen, hvis værket har en.',
           'history.title': 'Forbrugshistorik',
           'history.mtd': 'Denne måned',
           'history.ytd': 'År til dato',
@@ -390,6 +399,8 @@
           'data.year': 'Year to date',
           'data.returnTemp': 'Return temperature',
           'data.yourPrice': 'Your price',
+          'data.volume': 'Volume charge on top',
+          'data.volumeValue': '{value} oere/kWh ({price} DKK per m³, latest day)',
           'data.since': 'KMD has data from {month}; earlier months are empty.',
           'annual.title': 'Yearly cost',
           'annual.fixed': 'Fixed fee per year',
@@ -397,6 +408,8 @@
           'annual.estimate': 'Expected year total',
           'annual.areaHint': 'Enter the floor area under Prices to include the fixed fee.',
           'annual.basis': 'Estimate from the floor area at {norm} kWh/m²/year, i.e. about {kwh} kWh/year. Not from consumption so far.',
+          'annual.volume': 'The volume part uses your measured {ratio} m³ per kWh.',
+          'annual.noVolume': 'The volume charge is not in the estimate, because the app has no m³ figures.',
           'utility.title': 'Utility company',
           'utility.select': 'Choose your district heating utility',
           'utility.save': 'Save utility',
@@ -408,13 +421,16 @@
           'utility.unverified': 'unverified',
           'price.title': 'Prices and cooling',
           'price.kwh': 'Heat price (oere/kWh)',
+          'price.m3': 'Price per m³ (DKK)',
+          'price.tariffM3': '{price} DKK per m³ of heating water',
+          'price.noVolume': 'm³ figures missing',
           'price.bonus': 'Bonus below (°C)',
           'price.penalty': 'Penalty above (°C)',
           'price.motivation': 'Incentive (oere/°C)',
           'price.area': 'Floor area (m²)',
           'price.staleDays': 'Remind me after (days without sync)',
           'price.costThreshold': 'Notify when monthly cost is above (DKK, 0 = off)',
-          'price.emptyHint': 'Empty fields mean the utility tariff is used.',
+          'price.emptyHint': 'Empty fields mean the utility tariff is used. The m³ price is for the heating water through the heat meter, not tap water, and is added to the heat price.',
           'unit.oere': 'oere',
           'price.rebate': 'discount {value} oere',
           'price.surcharge': 'surcharge {value} oere',
@@ -426,7 +442,7 @@
           'price.band': 'neutral return {min}-{max} °C',
           'price.feeOver': 'fee above {max} °C',
           'price.noTariff': 'No valid tariff for the period',
-          'price.noTariffHint': 'The app has no tariff for this utility that applies today. Enter the heat price yourself to get prices.',
+          'price.noTariffHint': 'The app has no tariff for this utility that applies today. Enter the heat price yourself to get prices, and the m³ price if the utility has one.',
           'history.title': 'Consumption history',
           'history.mtd': 'This month',
           'history.ytd': 'Year to date',
@@ -589,12 +605,14 @@
           $('utilityHint').textContent = u.portalUrl + ' · ' + kind + (u.utilityCode ? ' · ' + u.utilityCode : '');
           const hint = (value, decimals) => (value ? fmtNum(value, decimals) : '');
           $('price').placeholder = hint(u.priceDkkPerKwh * 100, 1);
+          $('priceM3').placeholder = hint(u.priceDkkPerM3, 2);
           $('bonusTemp').placeholder = hint(u.bonusTemp, 1);
           $('penaltyTemp').placeholder = hint(u.penaltyTemp, 1);
           $('motivation').placeholder = hint(u.motivationDkkPerKwhPerK * 100, 1);
           const parts = [];
           if (u.priceDkkPerKwh) parts.push(t('price.tariff', { year: u.tariffYear, price: fmtNum(u.priceDkkPerKwh * 100, 1) }));
           else parts.push(t('price.noTariffHint'));
+          if (u.priceDkkPerM3) parts.push(t('price.tariffM3', { price: fmtNum(u.priceDkkPerM3, 2) }));
           if (!u.bonusTemp && u.penaltyTemp) parts.push(t('price.feeOver', { max: u.penaltyTemp }));
           else if (u.bonusTemp && u.penaltyTemp) parts.push(t('price.band', { min: u.bonusTemp, max: u.penaltyTemp }));
           $('tariffHint').textContent = parts.join(' · ');
@@ -607,6 +625,7 @@
           $('utility').value = c.utility || '';
           $('mitidUserId').value = c.mitidUserId || '';
           $('price').value = c.priceDkkPerKwh ? Number((c.priceDkkPerKwh * 100).toFixed(1)) : '';
+          $('priceM3').value = c.priceDkkPerM3 ? c.priceDkkPerM3 : '';
           $('bonusTemp').value = c.bonusTemp ? c.bonusTemp : '';
           $('penaltyTemp').value = c.penaltyTemp ? c.penaltyTemp : '';
           $('motivation').value = c.motivationPctPerK ? c.motivationPctPerK : '';
@@ -638,13 +657,15 @@
           if (annual) {
             $('aFixed').textContent = annual.fixedFeeYear == null ? '–' : fmtNum(annual.fixedFeeYear, 2) + ' kr.';
             $('aYtd').textContent =
-              annual.costYearConsumption == null ? t('price.noTariff') : fmtNum(annual.costYearConsumption, 0) + ' kr.';
+              annual.costYearConsumption == null ? t(annual.costYearMissing === 'volume' ? 'price.noVolume' : 'price.noTariff') : fmtNum(annual.costYearConsumption, 0) + ' kr.';
             $('aEstimate').textContent =
               annual.costYearEstimate == null ? '–' : fmtNum(annual.costYearEstimate, 0) + ' kr.';
             const hints = [];
             if (!annual.areaM2) hints.push(t('annual.areaHint'));
             if (annual.kwhYearEstimate != null) {
               hints.push(t('annual.basis', { kwh: fmtNum(annual.kwhYearEstimate, 0), norm: annual.normKwhPerM2Year }));
+              if (annual.m3PerKwh != null) hints.push(t('annual.volume', { ratio: fmtNum(annual.m3PerKwh, 3) }));
+              else if ((snap.economy || {}).priceDkkPerM3 != null) hints.push(t('annual.noVolume'));
             }
             $('aHint').textContent = hints.join(' ');
           } else {
@@ -655,6 +676,10 @@
           }
 
           const econ = snap.economy || {};
+          $('dVolumeLabel').hidden = $('dVolume').hidden = econ.priceDkkPerM3 == null;
+          $('dVolume').textContent = econ.volumeDkkPerKwh == null
+            ? t('price.noVolume')
+            : t('data.volumeValue', { value: fmtNum(econ.volumeDkkPerKwh * 100, 1), price: fmtNum(econ.priceDkkPerM3, 2) });
           if (econ.effectivePriceDkkPerKwh != null) {
             const eff = fmtNum(econ.effectivePriceDkkPerKwh * 100, 1) + ' ' + t('unit.oere') + '/kWh';
             const mot = econ.motivationDkkPerKwh;
@@ -783,6 +808,7 @@
         $('btnSavePrices').addEventListener('click', async () => {
           await post('/saveConfig', {
             priceDkkPerKwh: $('price').value ? Number($('price').value) / 100 : 0,
+            priceDkkPerM3: $('priceM3').value || 0,
             bonusTemp: $('bonusTemp').value || 0,
             penaltyTemp: $('penaltyTemp').value || 0,
             motivationPctPerK: $('motivation').value || 0,
@@ -833,12 +859,14 @@
           return null;
         }
 
-        /** Cost of some days, or null when one of them has no valid tariff. */
+        /** Cost of some days, or null when one of them has no figure. */
         function costOf(days) {
           return days.some((day) => day.cost == null) ? null : days.reduce((sum, day) => sum + day.cost, 0);
         }
-        function costText(cost, decimals) {
-          return ' · ' + (cost == null ? t('price.noTariff').toLowerCase() : t('history.cost', { value: fmtNum(cost, decimals) }));
+        function costText(days, decimals) {
+          const cost = costOf(days);
+          if (cost != null) return ' · ' + t('history.cost', { value: fmtNum(cost, decimals) });
+          return ' · ' + (days.some((day) => day.missing === 'tariff') ? t('price.noTariff').toLowerCase() : t('price.noVolume'));
         }
 
         function drawHistory() {
@@ -884,7 +912,7 @@
           $('histStats').textContent =
             t('history.days', { n: points.length }) + ' · ' + fmtNum(total, 0) + ' kWh · ' +
             t('history.avg') + ' ' + fmtNum(total / points.length, 1) + ' kWh' +
-            costText(costOf(points), 0);
+            costText(points, 0);
           histCaption = t('history.range', {
             from: fmtDay(points[0].date),
             to: fmtDay(points[points.length - 1].date),
@@ -903,10 +931,10 @@
               }
               rect.classList.add('selected');
               const dayKwh = Number(rect.getAttribute('data-kwh')) || 0;
-              const dayCost = costOf(points.filter((p) => p.date === rect.getAttribute('data-date')));
+              const day = points.filter((p) => p.date === rect.getAttribute('data-date'));
               $('histRange').textContent =
                 fmtDay(rect.getAttribute('data-date')) + ': ' + fmtNum(dayKwh, 1) + ' kWh' +
-                costText(dayCost, 2);
+                costText(day, 2);
             });
           }
         }

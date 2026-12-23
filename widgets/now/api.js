@@ -31,6 +31,8 @@ module.exports = {
           : economy.priceDkkPerKwh != null
             ? Math.round(Number(economy.priceDkkPerKwh) * 1000) / 10
             : null,
+      // m³ charge of the latest day; not part of priceOere
+      volumeOere: economy.volumeDkkPerKwh == null ? null : Math.round(Number(economy.volumeDkkPerKwh) * 1000) / 10,
       noValidTariff: Boolean(economy.noValidTariff),
       bonusOere:
         economy.motivationDkkPerKwh != null ? Math.round(Number(economy.motivationDkkPerKwh) * 1000) / 10 : null,

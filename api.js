@@ -56,6 +56,7 @@ module.exports = {
           loginType: u.login ? u.login.loginType : null,
           utilityCode: u.login ? u.login.utilityCode : null,
           priceDkkPerKwh: toNumber(tariff.priceDkkPerKwh),
+          priceDkkPerM3: toNumber(tariff.priceDkkPerM3),
           tariffYear: tariff.validFrom ? tariff.validFrom.slice(0, 4) : null,
           bonusTemp: toNumber(tariff.bonusTemp),
           penaltyTemp: toNumber(tariff.penaltyTemp),
@@ -99,6 +100,7 @@ module.exports = {
     if (patch.staleDays != null) clean.staleDays = Math.min(60, Math.max(1, parseInt(patch.staleDays, 10) || 3));
     if (patch.monthCostThreshold != null) clean.monthCostThreshold = Math.max(0, Number(patch.monthCostThreshold) || 0);
     if (patch.priceDkkPerKwh != null) clean.priceDkkPerKwh = Number(patch.priceDkkPerKwh) || 0;
+    if (patch.priceDkkPerM3 != null) clean.priceDkkPerM3 = Math.max(0, Number(patch.priceDkkPerM3) || 0);
     if (patch.bonusTemp != null) clean.bonusTemp = Number(patch.bonusTemp) || 0;
     if (patch.penaltyTemp != null) clean.penaltyTemp = Number(patch.penaltyTemp) || 0;
     if (patch.motivationPctPerK != null) clean.motivationPctPerK = Number(patch.motivationPctPerK) || 0;

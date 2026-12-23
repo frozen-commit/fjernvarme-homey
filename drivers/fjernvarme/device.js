@@ -60,6 +60,14 @@ module.exports = class FjernvarmeDevice extends Homey.Device {
       econ.effectivePriceDkkPerKwh == null ? null : round(econ.effectivePriceDkkPerKwh * 100, 1),
       clear,
     );
+    // Only a few utilities bill the circulating water, so only their devices get it.
+    const volumeCapability = 'fjernvarme_price_volume';
+    if (econ.priceDkkPerM3 != null && !this.hasCapability(volumeCapability)) {
+      await this.addCapability(volumeCapability).catch((err) => this.error('addCapability failed', err));
+    }
+    if (this.hasCapability(volumeCapability)) {
+      await set(volumeCapability, econ.volumeDkkPerKwh == null ? null : round(econ.volumeDkkPerKwh * 100, 1), clear);
+    }
     await set('fjernvarme_balance', round(snapshot.balance && (snapshot.balance.Balance ?? snapshot.balance.balance), 2));
     // Danish, human readable timestamp instead of the raw ISO string.
     let synced = snapshot.fetchedAt;
