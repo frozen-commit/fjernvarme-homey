@@ -18,6 +18,13 @@
   full history again.
 - Fixed: the "return temperature above expected" flow could start for utilities
   without an expected temperature.
+- Fixed: a network error while waiting for MitID left a dead login, so "Start" and
+  the "Sync now" flow card did nothing for up to five minutes. Up to three failed
+  polls in a row are now tolerated, and a login that ends can be restarted at once.
+- Fixed: two starts at the same time created two MitID sessions, and a late answer
+  could overwrite the status of a newer login.
+- The "Sync failed" flow now also starts when the login cannot start, is rejected
+  or times out.
 - Login cookies are no longer stored after a sync. Those from earlier versions are
   deleted, including a browser session you pasted yourself.
 - Added Glostrup Forsyning, Ringsted Forsyning and Fors A/S (Roskilde), and
