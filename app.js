@@ -29,6 +29,7 @@ const DEFAULT_CONFIG = {
 const SETTINGS_VERSION = 2;
 const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 5 * 60 * 1000;
+const MAX_POLL_ERRORS = 3; // failed polls in a row before the login is given up
 
 module.exports = class FjernvarmeApp extends Homey.App {
   async onInit() {
@@ -45,6 +46,8 @@ module.exports = class FjernvarmeApp extends Homey.App {
     }
     this._syncing = false;
     this._login = null;
+    this._starting = null;
+    this._loginRun = 0;
     this._pollTimer = null;
     this._pollDeadline = 0;
     this._otpNotified = null;
@@ -78,9 +81,8 @@ module.exports = class FjernvarmeApp extends Homey.App {
   }
 
   async onUninit() {
-    this._stopPolling();
     this._stopStaleCheck();
-    this._login = null;
+    this._clearLogin();
   }
 
   _registerFlowCards() {
@@ -180,7 +182,6 @@ module.exports = class FjernvarmeApp extends Homey.App {
     };
   }
 
-  /** Start a MitID login and keep polling in the background until approved. */
   /**
    * Resolve KMD login parameters for the selected utility: baked-in values from
    * lib/utilities.js first, otherwise live discovery on the utility portal.
@@ -205,82 +206,126 @@ module.exports = class FjernvarmeApp extends Homey.App {
     };
   }
 
+  /**
+   * Start a MitID login and keep polling in the background until approved.
+   *
+   * Only one MitID session at a time, also while the first is still starting:
+   * with two, MitID can deliver the approval to the wrong one, which surfaces as
+   * "M2 verification failed".
+   */
   async startLogin(options = {}) {
+    if (!this.config.mitidUserId) throw new Error('MitID Bruger-ID mangler i indstillingerne');
+    if (this._syncing) throw new Error('En synkronisering kører allerede');
     // A "force everything" sync re-reads the whole history instead of only the
     // days since the previous fetch.
     if (options && options.full) this._forceFull = true;
-    if (!this.config.mitidUserId) throw new Error('MitID Bruger-ID mangler i indstillingerne');
-    // Only one MitID session at a time. Starting a second one while the first is
-    // awaiting approval makes MitID deliver the approval to the wrong session,
-    // which surfaces as "M2 verification failed".
-    if (this._login && !this._syncing) {
-      const age = Date.now() - (this._loginStartedAt || 0);
-      if (age < 5 * 60 * 1000) {
-        this.log('startLogin: en session er allerede aktiv, genbruger den');
-        return this.loginState;
-      }
-      this.log('startLogin: forrige session er for gammel, starter en ny');
-      this._stopPolling();
-      this._login = null;
+    if (this._starting) return this._starting;
+    if (this._login) {
+      this.log('startLogin: en session er allerede aktiv, genbruger den');
+      return this.loginState;
     }
-
-    this._setStatus({ state: 'syncing', message: 'Starter MitID-login…' });
-    const login = await this._resolveLogin();
-    const session = new MitidLoginSession({
-      mitidUserId: this.config.mitidUserId,
-      plant: this.config.plant,
-      utility: this.config.utility,
-      login,
-      log: (...args) => this.log('[mitid]', ...args),
+    const starting = this._beginLogin().finally(() => {
+      if (this._starting === starting) this._starting = null;
     });
-    this._lastLogin = login;
-    await session.start();
-    this._login = session;
-    this._loginStartedAt = Date.now();
-    this._otpNotified = null;
-    this._qrSvgs = null;
+    this._starting = starting;
+    return starting;
+  }
+
+  async _beginLogin() {
+    this._loginRun += 1;
+    const run = this._loginRun;
+    const assertCurrent = () => {
+      if (run !== this._loginRun) throw new Error('MitID-login afbrudt');
+    };
+    this._setStatus({ state: 'syncing', message: 'Starter MitID-login…' });
+    try {
+      const login = await this._resolveLogin();
+      assertCurrent();
+      const session = new MitidLoginSession({
+        mitidUserId: this.config.mitidUserId,
+        plant: this.config.plant,
+        utility: this.config.utility,
+        login,
+        log: (...args) => this.log('[mitid]', ...args),
+      });
+      await session.start();
+      assertCurrent();
+      this._lastLogin = login;
+      this._login = session;
+    } catch (err) {
+      // After a cancel the status belongs to the cancel, or to a newer login.
+      if (run === this._loginRun) await this._failLogin(err);
+      throw err;
+    }
+    this._pollErrors = 0;
+    this._pollDeadline = Date.now() + POLL_TIMEOUT_MS;
     this._setStatus({ state: 'awaiting_mitid', message: 'Åbn MitID-appen og godkend' });
-    this._startPolling();
+    this._schedulePoll(this._login);
     return this.loginState;
   }
 
-  _startPolling() {
+  /** Forget the current login. Answers still on their way for it are ignored. */
+  _clearLogin() {
+    this._loginRun += 1;
     this._stopPolling();
-    this._pollDeadline = Date.now() + POLL_TIMEOUT_MS;
-    this._pollTimer = this.homey.setInterval(() => {
-      this._pollOnce().catch((err) => {
-        this.error('MitID poll fejlede', err);
-        this._stopPolling();
-        this._setStatus({ state: 'error', message: err.message });
-      });
+    this._starting = null;
+    this._login = null;
+    this._otpNotified = null;
+    this._qrSvgs = null;
+  }
+
+  /** End the login with an error, so a new one can start right away. */
+  async _failLogin(err) {
+    this.error('MitID-login fejlede', err);
+    this._clearLogin();
+    this._setStatus({ state: 'error', message: err.message });
+    await this._triggerFailed(err.message);
+  }
+
+  /** The next poll is planned when the previous one is done, so answers cannot overtake each other. */
+  _schedulePoll(session) {
+    this._stopPolling();
+    this._pollTimer = this.homey.setTimeout(async () => {
+      this._pollTimer = null;
+      try {
+        await this._pollOnce(session);
+      } catch (err) {
+        if (this._login === session) await this._failLogin(err);
+        return;
+      }
+      if (this._login === session && !this._syncing) this._schedulePoll(session);
     }, POLL_INTERVAL_MS);
   }
 
   _stopPolling() {
     if (this._pollTimer) {
-      this.homey.clearInterval(this._pollTimer);
+      this.homey.clearTimeout(this._pollTimer);
       this._pollTimer = null;
     }
   }
 
-  async _pollOnce() {
-    if (!this._login) {
-      this._stopPolling();
+  async _pollOnce(session) {
+    if (this._login !== session) return;
+    if (Date.now() > this._pollDeadline) throw new Error('MitID-login timede ud efter 5 minutter');
+    let result;
+    try {
+      result = await session.poll();
+      this._pollErrors = 0;
+    } catch (err) {
+      if (this._login !== session) return;
+      // A status from MitID (rejected, expired) is final; a network error may pass.
+      this._pollErrors += 1;
+      if (err.mitidStatus || this._pollErrors > MAX_POLL_ERRORS) throw err;
+      this.log(`MitID poll fejlede (${this._pollErrors}/${MAX_POLL_ERRORS}), prøver igen: ${err.message}`);
       return;
     }
-    if (Date.now() > this._pollDeadline) {
-      this._stopPolling();
-      this._login = null;
-      this._setStatus({ state: 'error', message: 'MitID-login timede ud efter 5 minutter' });
-      return;
-    }
-    const result = await this._login.poll();
+    if (this._login !== session) return;
     if (result.status === 'otp') {
+      this._setStatus({ state: 'awaiting_mitid', message: `Tast koden ${result.otp} i MitID-appen` });
       if (this._otpNotified !== result.otp) {
         this._otpNotified = result.otp;
         if (this.config.notifyOtp) await this._notifyOtp(result.otp).catch((e) => this.error('notify', e));
       }
-      this._setStatus({ state: 'awaiting_mitid', message: `Tast koden ${result.otp} i MitID-appen` });
     } else if (result.status === 'qr') {
       this._qrSvgs = framesToDataUris(result.qrFrames || []);
       this._setStatus({ state: 'awaiting_mitid', message: 'Scan QR-koden med MitID-appen' });
@@ -288,9 +333,9 @@ module.exports = class FjernvarmeApp extends Homey.App {
       this._qrSvgs = null;
       this._setStatus({ state: 'awaiting_mitid', message: 'Godkend login i MitID-appen' });
     } else if (result.status === 'approved') {
-      this._stopPolling();
       this._qrSvgs = null;
-      await this.completeLoginAndSync();
+      // Reports its own errors: status, flow trigger and cleared login.
+      await this.completeLoginAndSync().catch((err) => this.error('sync efter MitID fejlede', err));
     } else {
       this._setStatus({ state: 'awaiting_mitid', message: 'Venter på MitID-appen…' });
     }
@@ -326,13 +371,15 @@ module.exports = class FjernvarmeApp extends Homey.App {
 
   /** Complete the approved login and run one sync. */
   async completeLoginAndSync() {
-    if (!this._login) throw new Error('Ingen aktiv MitID-session');
+    const session = this._login;
+    if (!session) throw new Error('Ingen aktiv MitID-session');
     if (this._syncing) throw new Error('En synkronisering kører allerede');
+    if (session.stage === 'waiting') throw new Error('MitID er ikke godkendt endnu');
+    this._stopPolling();
     this._syncing = true;
     try {
-      const { accessToken, jar } = await this._login.complete();
-      this._login = null;
-      this._loginStartedAt = 0;
+      const { accessToken, jar } = await session.complete();
+      this._clearLogin();
       const snapshot = await runSync({
         token: accessToken,
         jar,
@@ -345,10 +392,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
       await this._store(snapshot, 'MitID');
       return snapshot;
     } catch (err) {
-      this._login = null;
-      this._loginStartedAt = 0;
-      this._setStatus({ state: 'error', message: err.message });
-      await this._triggerFailed(err.message);
+      await this._failLogin(err);
       throw err;
     } finally {
       this._syncing = false;
@@ -356,10 +400,9 @@ module.exports = class FjernvarmeApp extends Homey.App {
   }
 
   cancelLogin() {
-    this._stopPolling();
-    this._login = null;
-    this._otpNotified = null;
-    this._qrSvgs = null;
+    // Once approved, the sync finishes by itself and reports its own result.
+    if (this._syncing) return this.loginState;
+    this._clearLogin();
     this._setStatus({ state: 'idle', message: 'MitID-login afbrudt' });
     return { active: false };
   }
@@ -397,6 +440,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
 
   /** Sync using the stored identity cookie (only works if KMD ever allows SSO). */
   async syncNow({ reason = 'manual', full = false } = {}) {
+    if (this._syncing) throw new Error('En synkronisering kører allerede');
     if (full) this._forceFull = true;
     const jar = this.getJar();
     if (jar.isEmpty()) throw new AuthRequiredError('Ingen session: brug MitID-login');
