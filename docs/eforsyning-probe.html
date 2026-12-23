@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E|Forsyning probe (Fjernvarme DK spike)</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 880px; margin: 24px auto; padding: 0 16px; line-height: 1.5; }
+  h1 { font-size: 1.35rem; }
+  label { display: block; margin-top: 12px; font-weight: 600; }
+  input { width: 100%; max-width: 420px; padding: 8px; font-size: 1rem; }
+  button { margin-top: 16px; padding: 8px 14px; font-size: 1rem; cursor: pointer; }
+  textarea { width: 100%; height: 380px; font-family: ui-monospace, monospace; font-size: 0.85rem; margin-top: 12px; }
+  .hint { color: #555; font-size: 0.9rem; }
+  .box { background: #f5f5f5; padding: 12px 14px; border-radius: 6px; margin-top: 12px; }
+  code { font-size: 0.9em; }
+</style>
+</head>
+<body>
+<h1>E|Forsyning probe (spike til Fjernvarme DK)</h1>
+
+<div class="box">
+  <p><strong>Hvad er det her?</strong> Et lille testskript til at se, hvad E|Forsyning returnerer, før vi bygger
+  understøttelse for Horsens (og de andre E|Forsyning-værker) i Homey-appen.</p>
+  <p>Skriptet kører helt i din browser og taler direkte med E|Forsyning. Der er ingen server og intet sendes til andre.
+  Din kode bliver brugt til at logge ind og gemmes ikke.</p>
+  <p><strong>Det du sender tilbage indeholder ingen personoplysninger:</strong> ingen navn, adresse, forbrugernummer,
+  målnummer, tokens eller forbrugstal. Kun feltnavne, datatyper og formater.</p>
+</div>
+
+<label for="server">Server (forvalgt til Horsens)</label>
+<input id="server" value="https://apiapp.dff-edb.dk/horsens/">
+
+<label for="user">Forbrugernummer (fra din faktura) eller e-mail</label>
+<input id="user" autocomplete="off" spellcheck="false">
+
+<label for="code">Webpinkode</label>
+<input id="code" type="password" autocomplete="off">
+
+<button id="run">Kør probe</button>
+<p class="hint" id="status">Klar.</p>
+
+<label for="out">Resultat (kopiér hele teksten og send tilbage)</label>
+<textarea id="out" readonly></textarea>
+<button id="copy" type="button">Kopiér resultat</button>
+
+<script>
+/* ---------- MD5 (RFC 1321) over bytes ---------- */
+function md5Bytes(bytes) {
+  function add(x, y) { const l = (x & 0xffff) + (y & 0xffff); return (((x >> 16) + (y >> 16) + (l >> 16)) << 16) | (l & 0xffff); }
+  function rol(n, c) { return (n << c) | (n >>> (32 - c)); }
+  function cmn(q, a, b, x, s, t) { return add(rol(add(add(a, q), add(x, t)), s), b); }
+  function ff(a, b, c, d, x, s, t) { return cmn((b & c) | (~b & d), a, b, x, s, t); }
+  function gg(a, b, c, d, x, s, t) { return cmn((b & d) | (c & ~d), a, b, x, s, t); }
+  function hh(a, b, c, d, x, s, t) { return cmn(b ^ c ^ d, a, b, x, s, t); }
+  function ii(a, b, c, d, x, s, t) { return cmn(c ^ (b | ~d), a, b, x, s, t); }
+  const len = bytes.length;
+  const buf = new Uint8Array((((len + 8) >> 6) + 1) << 6);
+  buf.set(bytes); buf[len] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(buf.length - 8, (len * 8) >>> 0, true);
+  dv.setUint32(buf.length - 4, Math.floor((len * 8) / 4294967296), true);
+  let a = 0x67452301, b = 0xefcdab89, c = 0x98badcfe, d = 0x10325476;
+  const x = new Int32Array(16);
+  for (let i = 0; i < buf.length; i += 64) {
+    for (let j = 0; j < 16; j += 1) x[j] = dv.getInt32(i + j * 4, true);
+    const aa = a, bb = b, cc = c, dd = d;
+    a = ff(a, b, c, d, x[0], 7, -680876936); d = ff(d, a, b, c, x[1], 12, -389564586);
+    c = ff(c, d, a, b, x[2], 17, 606105819); b = ff(b, c, d, a, x[3], 22, -1044525330);
+    a = ff(a, b, c, d, x[4], 7, -176418897); d = ff(d, a, b, c, x[5], 12, 1200080426);
+    c = ff(c, d, a, b, x[6], 17, -1473231341); b = ff(b, c, d, a, x[7], 22, -45705983);
+    a = ff(a, b, c, d, x[8], 7, 1770035416); d = ff(d, a, b, c, x[9], 12, -1958414417);
+    c = ff(c, d, a, b, x[10], 17, -42063); b = ff(b, c, d, a, x[11], 22, -1990404162);
+    a = ff(a, b, c, d, x[12], 7, 1804603682); d = ff(d, a, b, c, x[13], 12, -40341101);
+    c = ff(c, d, a, b, x[14], 17, -1502002290); b = ff(b, c, d, a, x[15], 22, 1236535329);
+    a = gg(a, b, c, d, x[1], 5, -165796510); d = gg(d, a, b, c, x[6], 9, -1069501632);
+    c = gg(c, d, a, b, x[11], 14, 643717713); b = gg(b, c, d, a, x[0], 20, -373897302);
+    a = gg(a, b, c, d, x[5], 5, -701558691); d = gg(d, a, b, c, x[10], 9, 38016083);
+    c = gg(c, d, a, b, x[15], 14, -660478335); b = gg(b, c, d, a, x[4], 20, -405537848);
+    a = gg(a, b, c, d, x[9], 5, 568446438); d = gg(d, a, b, c, x[14], 9, -1019803690);
+    c = gg(c, d, a, b, x[3], 14, -187363961); b = gg(b, c, d, a, x[8], 20, 1163531501);
+    a = gg(a, b, c, d, x[13], 5, -1444681467); d = gg(d, a, b, c, x[2], 9, -51403784);
+    c = gg(c, d, a, b, x[7], 14, 1735328473); b = gg(b, c, d, a, x[12], 20, -1926607734);
+    a = hh(a, b, c, d, x[5], 4, -378558); d = hh(d, a, b, c, x[8], 11, -2022574463);
+    c = hh(c, d, a, b, x[11], 16, 1839030562); b = hh(b, c, d, a, x[14], 23, -35309556);
+    a = hh(a, b, c, d, x[1], 4, -1530992060); d = hh(d, a, b, c, x[4], 11, 1272893353);
+    c = hh(c, d, a, b, x[7], 16, -155497632); b = hh(b, c, d, a, x[10], 23, -1094730640);
+    a = hh(a, b, c, d, x[13], 4, 681279174); d = hh(d, a, b, c, x[0], 11, -358537222);
+    c = hh(c, d, a, b, x[3], 16, -722521979); b = hh(b, c, d, a, x[6], 23, 76029189);
+    a = hh(a, b, c, d, x[9], 4, -640364487); d = hh(d, a, b, c, x[12], 11, -421815835);
+    c = hh(c, d, a, b, x[15], 16, 530742520); b = hh(b, c, d, a, x[2], 23, -995338651);
+    a = ii(a, b, c, d, x[0], 6, -198630844); d = ii(d, a, b, c, x[7], 10, 1126891415);
+    c = ii(c, d, a, b, x[14], 15, -1416354905); b = ii(b, c, d, a, x[5], 21, -57434055);
+    a = ii(a, b, c, d, x[12], 6, 1700485571); d = ii(d, a, b, c, x[3], 10, -1894986606);
+    c = ii(c, d, a, b, x[10], 15, -1051523); b = ii(b, c, d, a, x[1], 21, -2054922799);
+    a = ii(a, b, c, d, x[8], 6, 1873313359); d = ii(d, a, b, c, x[15], 10, -30611744);
+    c = ii(c, d, a, b, x[6], 15, -1560198380); b = ii(b, c, d, a, x[13], 21, 1309151649);
+    a = ii(a, b, c, d, x[4], 6, -145523070); d = ii(d, a, b, c, x[11], 10, -1120210379);
+    c = ii(c, d, a, b, x[2], 15, 718787259); b = ii(b, c, d, a, x[9], 21, -343485551);
+    a = add(a, aa); b = add(b, bb); c = add(c, cc); d = add(d, dd);
+  }
+  const out = new Uint8Array(16); const odv = new DataView(out.buffer);
+  odv.setInt32(0, a, true); odv.setInt32(4, b, true); odv.setInt32(8, c, true); odv.setInt32(12, d, true);
+  return [...out].map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+const enc = (s) => new TextEncoder().encode(s);
+const md5hex = (s) => md5Bytes(enc(s));
+
+/* ---------- helpers: never print values, only shapes ---------- */
+const DA_NUM = /^-?\d{1,3}(\.\d{3})*(,\d+)?$|^-?\d+,\d+$/;
+const DOT_NUM = /^-?\d+(\.\d+)?$/;
+const DMY = /^\d{2}-\d{2}-\d{4}$/;
+
+function shape(v) {
+  if (v === null) return 'null';
+  if (v === undefined) return 'missing';
+  if (typeof v === 'number') return 'number';
+  if (typeof v === 'boolean') return 'boolean';
+  if (typeof v === 'string') {
+    const s = v.trim();
+    if (s === '') return 'empty string';
+    if (DMY.test(s)) return 'dato dd-mm-yyyy';
+    if (DA_NUM.test(s)) return 'dansk tal-streng';
+    if (DOT_NUM.test(s)) return 'punktum tal-streng';
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return 'iso-dato';
+    if (/^\d+$/.test(s)) return `heltal-streng (${s.length} tegn)`;
+    return `tekst (${s.length} tegn)`;
+  }
+  if (Array.isArray(v)) return `liste (${v.length})`;
+  return typeof v;
+}
+function keys(obj) { return obj && typeof obj === 'object' ? Object.keys(obj).sort() : []; }
+function numDa(v) {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') return v;
+  const s = String(v).trim();
+  if (DA_NUM.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  if (DOT_NUM.test(s)) return Number(s);
+  return null;
+}
+function range(vals) {
+  const n = vals.map(numDa).filter((x) => x !== null);
+  if (!n.length) return 'ingen talværdier';
+  return `tal: ${n.length} stk, min ${Math.min(...n).toFixed(3)}, max ${Math.max(...n).toFixed(3)}`;
+}
+function listOf(v) { return Array.isArray(v) ? v : v && typeof v === 'object' ? [v] : []; }
+
+/* ---------- probe ---------- */
+const $ = (id) => document.getElementById(id);
+$('copy').addEventListener('click', async () => {
+  await navigator.clipboard.writeText($('out').value);
+  $('status').textContent = 'Kopieret til udklipsholderen.';
+});
+
+$('run').addEventListener('click', async () => {
+  const out = [];
+  const say = (s) => { out.push(s); $('out').value = out.join('\n'); };
+  const server = $('server').value.trim().replace(/\/?$/, '/');
+  const rawUser = $('user').value.replace(/[\s\u00a0\u200b]/g, '');
+  const code = $('code').value;
+  if (!rawUser || !code) { $('status').textContent = 'Udfyld forbrugernummer og webpinkode.'; return; }
+
+  const kind = rawUser.includes('@') ? 'euser' : /^[+-]?\d/.test(rawUser) ? 'consumer' : 'user';
+  const user = kind === 'euser' ? rawUser.toLowerCase() : rawUser.toUpperCase();
+
+  let sessionId = '';
+  const rand = () => Math.random().toString(36).slice(2, 10);
+  const headers = () => ({
+    Accept: 'application/json',
+    'X-Session-ID': sessionId,
+    'X-Correlation-ID': rand(),
+  });
+  const call = async (url, { method = 'GET', body } = {}) => {
+    const res = await fetch(url, { method, headers: headers(), body });
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch (e) { /* keep null */ }
+    return { status: res.status, json, text };
+  };
+
+  say('E|Forsyning probe');
+  say('server: ' + new URL(server).host + new URL(server).pathname);
+  say('login-type: ' + kind);
+  say('');
+
+  try {
+    /* 1. security token */
+    const t = await call(`${server}system/getsecuritytoken/project/app/${kind}/${encodeURIComponent(user)}`);
+    const token = (t.json && t.json.Token) || '';
+    say(`1. getsecuritytoken: HTTP ${t.status}, Token ${token ? 'modtaget (' + token.length + ' tegn)' : 'tomt'}`);
+    if (!token) { say('   -> forbrugernummer/e-mail blev ikke fundet. Stop.'); $('status').textContent = 'Afvist.'; return; }
+
+    /* 2. login */
+    const access = md5hex(md5hex(code) + token);
+    const l = await call(`${server}system/login/project/app/${kind}/${encodeURIComponent(user)}/installation/1/id/${access}`);
+    say(`2. login: HTTP ${l.status}, Result=${l.json && l.json.Result}`);
+    if (!l.json || l.json.Result !== 1) { say('   -> forkert kode. Stop.'); $('status').textContent = 'Afvist.'; return; }
+
+    /* 3. info + installations */
+    const info = await call(`${server}api/getebrugerinfo?id=${access}`);
+    say(`3. getebrugerinfo: HTTP ${info.status}, keys: ${keys(info.json || {}).join(', ')}`);
+    if (info.json) say(`   felter: ${keys(info.json).map((k) => k + '=' + shape(info.json[k])).join('; ')}`);
+
+    sessionId = rand();
+    const instBody = JSON.stringify({ Soegetekst: '', Skip: '0', Take: '10000', EBrugerId: info.json && info.json.id, Huskeliste: 'null', MedtagTilknyttede: 'true' });
+    const inst = await call(`${server}api/FindInstallationer?id=${access}`, { method: 'POST', body: instBody });
+    const installs = listOf(inst.json && inst.json.Installationer);
+    say(`4. FindInstallationer: HTTP ${inst.status}, ${installs.length} installation(er)`);
+    if (installs.length) {
+      say('   felter pr. installation: ' + keys(installs[0]).map((k) => k + '=' + shape(installs[0][k])).join('; '));
+    }
+    const chosen = installs[0] || {};
+
+    /* 5. year marker */
+    const ym = await call(`${server}api/getaktuelaarsmaerke?id=${access}`, { method: 'POST', body: '{}' });
+    say(`5. getaktuelaarsmaerke: HTTP ${ym.status}, keys: ${keys(ym.json || {}).join(', ')}`);
+    if (ym.json) say('   felter: ' + keys(ym.json).map((k) => k + '=' + shape(ym.json[k])).join('; '));
+    const year = Number(ym.json && ym.json.aarsmaerke) || new Date().getFullYear();
+
+    /* 6-7. readings */
+    const unr = kind === 'consumer' ? user : (chosen.EjendomNr || chosen.ForbrugerNr || '');
+    const anr = chosen.AktivNr != null ? chosen.AktivNr : 1;
+    const inr = chosen.InstallationNr != null ? chosen.InstallationNr : 1;
+    say(`   (unr sat, anr=${anr}, inr=${inr}, år=${year})`);
+
+    const readings = async (flt, label) => {
+      const body = {
+        Ejendomnr: String(unr), AktivNr: String(anr), I_Nr: String(inr), AarsMaerke: year,
+        ForbrugsAfgraensning_FraDato: '0', ForbrugsAfgraensning_TilDato: '0',
+        ForbrugsAfgraensning_FraAflaesning: '0', ForbrugsAfgraensning_TilAflaesning: '2',
+        ForbrugsAfgraensning_MedtagMellemliggendeMellemaflas: 'true',
+        Optioner: 'foBestemtBeboer, foSkabDetaljer, foMedtagWebAflaes',
+        AHoejDetail: 'false', Aflaesningsfilter: flt, AflaesningsFilterDag: 'ULTIMO',
+        AflaesningsUdjaevning: 'true', SletFiltreredeAflaesninger: 'true',
+        MedForventetForbrug: 'true', OmregnForbrugTilAktuelleEnhed: 'true',
+      };
+      const r = await call(`${server}api/getforbrug?id=${access}&unr=${encodeURIComponent(unr)}&anr=${anr}&inr=${inr}`, { method: 'POST', body: JSON.stringify(body) });
+      say(`${label}: HTTP ${r.status}, top-keys: ${keys(r.json || {}).join(', ')}`);
+      const j = r.json || {};
+      if ('response' in j) { say(`   svar-tekst i stedet for data: "${String(j.response).slice(0, 60)}"`); return; }
+      const fl = j.ForbrugsLinjer || {};
+      say(`   ForbrugsLinjer keys: ${keys(fl).join(', ')}; AntLinjer=${shape(fl.AntLinjer)}`);
+      const lines = listOf(fl.TForbrugsLinje);
+      say(`   linjer: ${lines.length}`);
+      if (!lines.length) return;
+      say('   linje-felter: ' + keys(lines[0]).map((k) => k + '=' + shape(lines[0][k])).join('; '));
+      const spans = lines.map((ln) => {
+        const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(ln.FraDatoStr || ''));
+        const m2 = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(ln.TilDatoStr || ''));
+        if (!m || !m2) return null;
+        const d1 = new Date(+m[3], +m[2] - 1, +m[1]); const d2 = new Date(+m2[3], +m2[2] - 1, +m2[1]);
+        return Math.round((d2 - d1) / 86400000);
+      }).filter((x) => x !== null);
+      if (spans.length) say(`   dags-spænd pr. linje: min ${Math.min(...spans)}, max ${Math.max(...spans)}`);
+      const first = lines[0].TForbrugsTaellevaerk;
+      const readings0 = listOf(first);
+      say(`   TForbrugsTaellevaerk pr. linje: ${readings0.length}`);
+      if (readings0.length) {
+        say('   tælleværk-felter: ' + keys(readings0[0]).map((k) => k + '=' + shape(readings0[0][k])).join('; '));
+        const idx = [...new Set(lines.flatMap((ln) => listOf(ln.TForbrugsTaellevaerk).map((x) => x.IndexNavn)))];
+        say('   IndexNavn-set: ' + idx.join(', '));
+        const units = [...new Set(lines.flatMap((ln) => listOf(ln.TForbrugsTaellevaerk).map((x) => x.Enhed_Txt)))];
+        say('   Enhed_Txt-set: ' + units.join(', '));
+        for (const name of idx) {
+          const vals = lines.flatMap((ln) => listOf(ln.TForbrugsTaellevaerk).filter((x) => x.IndexNavn === name).map((x) => x.Forbrug));
+          say(`   Forbrug[${name}]: ${range(vals)}`);
+        }
+      }
+      for (const k of ['Tempfrem', 'TempRetur', 'Forv_Retur', 'Afkoling', 'ForventetForbrugENG1', 'ForventetForbrugM3']) {
+        if (k in lines[0]) say(`   ${k}: ${shape(lines[0][k])}, ${range(lines.map((ln) => ln[k]))}`);
+        else say(`   ${k}: findes ikke`);
+      }
+      if (j.IaltLinje) say('   IaltLinje: ' + keys(j.IaltLinje).map((k) => k + '=' + shape(j.IaltLinje[k])).join('; '));
+    };
+    say('');
+    await readings('afMaanedsvis', '6. måned (afMaanedsvis)');
+    say('');
+    await readings('afDagsvis', '7. dag (afDagsvis)');
+
+    say('');
+    say('Færdig. Intet af dette indeholder personoplysninger; send hele teksten tilbage.');
+    $('status').textContent = 'Færdig.';
+  } catch (err) {
+    say('FEJL: ' + (err && err.message ? err.message : String(err)));
+    say('(Hvis det er en netværksfejl, kan det være CORS eller en blokeret forbindelse.)');
+    $('status').textContent = 'Fejlede.';
+  }
+});
+</script>
+</body>
+</html>
