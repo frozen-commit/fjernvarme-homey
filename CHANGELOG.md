@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (not released)
+## 1.1.0
 
 - Tariffs have a validity period and every day is priced with the tariff that
   applied on it. Where the app has no valid tariff it says so instead of showing

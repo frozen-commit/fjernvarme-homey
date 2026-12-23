@@ -10,5 +10,9 @@
   "1.0.2": {
     "en": "Fixed: a connection lost in the middle of a sync could block all later syncs until the app was restarted. Fixed: the return temperature kept showing December's value during the first weeks of January.",
     "da": "Rettet: en forbindelse, der blev tabt midt i en sync, kunne blokere alle senere syncs, indtil appen blev genstartet. Rettet: returtemperaturen viste decembers værdi i de første uger af januar."
+  },
+  "1.1.0": {
+    "en": "Added Glostrup, Ringsted, Fors (Roskilde) and Lolland Forsyning (east). Tariffs now have a validity period and each day is priced with the tariff that applied; the cooling bonus is counted from the edge of the neutral band. Fixed: 2027 prices used for 2026 consumption at eight utilities, gaps in the history, a changed KMD response stored as 0 kWh, and a MitID login that could stay dead for five minutes after a network error. Login cookies are no longer stored after a sync.",
+    "da": "Tilføjet Glostrup, Ringsted, Fors (Roskilde) og Lolland Forsyning (øst). Takster har nu en gyldighedsperiode, og hver dag prises med den takst der gjaldt; afkølingsbonussen regnes fra neutralbåndets kant. Rettet: 2027-priser brugt på 2026-forbrug hos otte værker, huller i historikken, et ændret KMD-svar gemt som 0 kWh, og et MitID-login der kunne blive dødt i fem minutter efter en netværksfejl. Login-cookies gemmes ikke længere efter en sync."
   }
 }
