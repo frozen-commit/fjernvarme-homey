@@ -177,6 +177,7 @@ MitID login.
 ## Development
 
 ```bash
+npm test                                  # self test + regression tests, no login needed
 node tools/mitid-probe.js 12345678        # walks the whole MitID chain up to identify
 node tools/login-cli.js <bruger-id>       # real login, prints the 4-digit code
 node tools/login-cli.js <bruger-id> --sync   # + runs the exact sync the app uses

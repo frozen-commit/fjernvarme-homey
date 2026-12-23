@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.2
+
+- Fixed: a connection lost in the middle of a response never settled, which left
+  the sync lock set and blocked every later sync until the app was restarted.
+  Requests now also have a total time limit of two minutes.
+- Fixed: the return temperature, and the bonus and price derived from it, kept
+  using December's newest day until late January.
+
+## 1.0.1
+
+- Corrected the developer name shown in the App Store. No functional changes.
+
 ## 1.0.0
 
 First public release.

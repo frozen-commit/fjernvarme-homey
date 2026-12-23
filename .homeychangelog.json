@@ -6,5 +6,9 @@
   "1.0.1": {
     "en": "Corrected the developer name shown in the App Store. No functional changes.",
     "da": "Rettet udviklernavnet der vises i App Store. Ingen funktionelle ændringer."
+  },
+  "1.0.2": {
+    "en": "Fixed: a connection lost in the middle of a sync could block all later syncs until the app was restarted. Fixed: the return temperature kept showing December's value during the first weeks of January.",
+    "da": "Rettet: en forbindelse, der blev tabt midt i en sync, kunne blokere alle senere syncs, indtil appen blev genstartet. Rettet: returtemperaturen viste decembers værdi i de første uger af januar."
   }
 }
