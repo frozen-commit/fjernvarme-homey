@@ -1,4 +1,8 @@
-"""Add per-utility 2026 tariffs to lib/utilities.js (without re-running discovery)."""
+"""Add missing tariffs from the HA list to lib/utilities.js (without re-running discovery).
+
+All published years are read. A period that is already in lib/utilities.js is left
+alone, because the history is priced with it.
+"""
 
 import io
 import json
@@ -13,56 +17,42 @@ for u in ha["utilities"]:
     tariffs = [t for t in (u.get("tariffs") or []) if isinstance(t, dict)]
     if not tariffs:
         continue
-    latest = max(tariffs, key=lambda t: (t.get("year") or 0, t.get("effective_from") or ""))
-    tariff_by_id[u["id"]] = {
-        "year": latest.get("year"),
-        "priceDkkPerKwh": latest.get("price_dkk_per_kwh"),
-        "priceDkkPerM3": latest.get("price_dkk_per_m3"),
-        "motivationDkkPerKwhPerK": latest.get("motivation_dkk_per_kwh_per_k"),
-        "bonusTemp": latest.get("bonus_temp"),
-        "penaltyTemp": latest.get("penalty_temp"),
-        "fixedFeeDkkPerYear": latest.get("fixed_fee_dkk_per_year"),
-        "fixedFeeDkkPerM2Year": latest.get("fixed_fee_dkk_per_m2_year"),
-        "sourceNote": (latest.get("source_note") or "")[:400] or None,
-    }
+    tariff_by_id[u["id"]] = [
+        {
+            "validFrom": t.get("effective_from") or f"{t['year']}-01-01",
+            "validTo": f"{t['year']}-12-31",
+            "priceDkkPerKwh": t.get("price_dkk_per_kwh"),
+            "priceDkkPerM3": t.get("price_dkk_per_m3"),
+            "motivationDkkPerKwhPerK": t.get("motivation_dkk_per_kwh_per_k"),
+            "bonusTemp": t.get("bonus_temp"),
+            "penaltyTemp": t.get("penalty_temp"),
+            "fixedFeeDkkPerYear": t.get("fixed_fee_dkk_per_year"),
+            "fixedFeeDkkPerM2Year": t.get("fixed_fee_dkk_per_m2_year"),
+            "sourceNote": (t.get("source_note") or "")[:400] or None,
+        }
+        for t in tariffs
+        if t.get("year")
+    ]
 
-# read current rows from the module
-rows = json.loads(
-    io.open("lib/utilities.js", encoding="utf-8").read().split("const UTILITIES = ", 1)[1].rsplit(";\n\nfunction byId", 1)[0]
-)
+source = io.open("lib/utilities.js", encoding="utf-8").read()
+head, rest = source.split("const UTILITIES = ", 1)
+body, tail = rest.rsplit(";\n\nfunction byId", 1)
+rows = json.loads(body)
 
 added = 0
 for row in rows:
-    tariff = tariff_by_id.get(row["id"])
-    if tariff:
-        row["tariff"] = tariff
-        added += 1
+    known = row.setdefault("tariffs", [])
+    for tariff in tariff_by_id.get(row["id"], []):
+        overlaps = [k for k in known if k["validFrom"] <= tariff["validTo"] and tariff["validFrom"] <= k["validTo"]]
+        if not overlaps:
+            known.append(tariff)
+            added += 1
+    known.sort(key=lambda t: t["validFrom"])
 
-header = """'use strict';
-
-/**
- * KMD-baserede danske fjernvarmeværker med forudberegnede login-parametre og
- * 2026-takster.
- *
- * Kilder:
- *  - listen og taksterne: DKAnord/fjernvarme-dk-ha (MIT), utilities.json
- *  - login: discovery mod værkernes portaler
- *
- * `login: null` betyder at discovery ikke kunne finde parametre; appen proever
- * igen ved login. `tariff: null` betyder at værket ikke har en offentlig takst.
- */
-
-const UTILITIES = %s;
-
-function byId(id) {
-  return UTILITIES.find((u) => u.id === id) || null;
-}
-
-module.exports = { UTILITIES, byId };
-""" % json.dumps(rows, ensure_ascii=False, indent=2)
+header = head + "const UTILITIES = " + json.dumps(rows, ensure_ascii=False, indent=2) + ";\n\nfunction byId" + tail
 
 io.open("lib/utilities.js", "w", encoding="utf-8").write(header)
-print(f"{len(rows)} værker, {added} med takst")
+print(f"{len(rows)} værker, {added} nye takster")
 for r in rows:
-    t = r.get("tariff") or {}
-    print(f"  {r['name'][:30]:32} {t.get('year') or '-':6} {t.get('priceDkkPerKwh') or '-':>7} kr/kWh  band {t.get('bonusTemp')}-{t.get('penaltyTemp')}")
+    periods = ", ".join(f"{t['validFrom']}..{t['validTo']} {t['priceDkkPerKwh']}" for t in r["tariffs"])
+    print(f"  {r['name'][:30]:32} {periods or '-'}")

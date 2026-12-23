@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.0 (not released)
+
+- Tariffs have a validity period and every day is priced with the tariff that
+  applied on it. Where the app has no valid tariff it says so instead of showing
+  a price; entering the heat price in the settings still works.
+- Fixed: 2027 prices were used for 2026 consumption at eight utilities.
+- Fixed: the cooling bonus or fee is counted from the edge of the neutral band,
+  tariffs with only a fee no longer give a fee below their limit, and yearly costs
+  use each day's own bonus instead of the latest day's.
+- Fixed: the fields for bonus, fee and incentive in the settings had no effect.
+- Fixed: a changed response format at KMD was stored as 0 kWh. The sync now fails
+  and the previous figures are kept.
+- Fixed: gaps in the history are closed. The first sync after the update reads the
+  full history again.
+- Fixed: the "return temperature above expected" flow could start for utilities
+  without an expected temperature.
+- Login cookies are no longer stored after a sync. Those from earlier versions are
+  deleted, including a browser session you pasted yourself.
+
 ## 1.0.2
 
 - Fixed: a connection lost in the middle of a response never settled, which left

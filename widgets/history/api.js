@@ -8,6 +8,8 @@
  * the moment the app writes it, which means Insights has one point per sync.
  */
 
+const { pricedHistory } = require('../../lib/tariffs');
+
 module.exports = {
   async history({ homey, query }) {
     const app = homey.app || {};
@@ -15,18 +17,11 @@ module.exports = {
     const days = query && query.days ? Number(query.days) : null;
     return {
       ok: true,
-      history: Array.isArray(snapshot.history) ? snapshot.history : [],
+      // Each day carries its own cost, null when no tariff covers it.
+      history: pricedHistory(snapshot.history, app.config),
       fetchedAt: snapshot.fetchedAt || null,
       dataSince: snapshot.dataSince || null,
       latestDay: snapshot.heat ? snapshot.heat.latestDay || null : null,
-      // Prices so the widget can show what the visible period cost.
-      economy: snapshot.economy
-        ? {
-            priceDkkPerKwh: snapshot.economy.priceDkkPerKwh,
-            effectivePriceDkkPerKwh: snapshot.economy.effectivePriceDkkPerKwh,
-            motivationDkkPerKwh: snapshot.economy.motivationDkkPerKwh,
-          }
-        : null,
       days: Number.isFinite(days) && days > 0 ? days : null,
     };
   },

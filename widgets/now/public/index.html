@@ -154,8 +154,8 @@
           document.getElementById('vPrice').textContent =
             data.priceOere == null ? '–' : fmt(data.priceOere, 1) + ' øre/kWh';
           document.getElementById('sPrice').textContent =
-            data.bonusOere == null || data.bonusOere === 0
-              ? ''
+            data.bonusOere == null || data.bonusOere === 0 || data.noValidTariff
+              ? (data.noValidTariff ? 'ingen gyldig takst' : '')
               : data.bonusOere > 0
                 ? 'rabat ' + fmt(data.bonusOere, 1) + ' øre'
                 : 'gebyr ' + fmt(Math.abs(data.bonusOere), 1) + ' øre';

@@ -62,7 +62,7 @@ backfill is not possible. KMD's own daily series is therefore kept by the app:
 
 * the **first** sync fetches every day the account has (back to the month KMD
   starts reporting, otherwise 400 days);
-* later syncs fetch only the days since the previous fetch, minus four days of
+* later syncs fetch only the days since the last complete day, minus four days of
   overlap, because KMD backfills with about two days of lag;
 * **Fetch the full history again** in the settings re-reads everything (it needs
   a fresh MitID approval like any sync).
@@ -78,7 +78,7 @@ Three widgets are included:
 | Widget | Shows |
 | --- | --- |
 | `history` | Daily kWh bars with an average line, the cost for the visible period, and a tap per day |
-| `temperature` | Daily return temperature, green below / red above the neutral value for that day's flow, with dashed expected and dotted average lines |
+| `temperature` | Daily return temperature, green with a bonus / red with a fee for that day's flow, with dashed expected and dotted average lines |
 | `now` | Compact tiles: return (with expected), flow (with cooling), latest day, your price (with bonus or fee), month to date, balance, last sync |
 
 The same history is available as a Homey **dashboard widget**
@@ -87,9 +87,9 @@ calls its own API and draws the bars itself.
 
 * `app.json` → `widgets.history` declares name, height and API route. The
   `widgets` key is an object keyed by widget id, not an array.
-* `widgets/history/api.js` returns `snapshot.history` plus the current price, so
-  the widget can show what the visible period costs (kWh × the household's
-  effective price, i.e. tariff minus the cooling bonus).
+* `widgets/history/api.js` returns `snapshot.history` with the cost of each day
+  (kWh × that day's tariff minus its cooling bonus), so the widget can add up the
+  visible period.
 * `widgets/history/public/index.html` renders the chart with the Homey widget CSS
   variables (`.homey-widget`, `--homey-su-*`, `--homey-color-blue`).
 * `preview-light.png` / `preview-dark.png` are required for the widget gallery.
@@ -97,13 +97,24 @@ calls its own API and draws the bars itself.
 A second widget, `widgets/temperature` ("Return temperature"), plots the daily
 return temperature from KMD's cooling endpoint together with the neutral
 temperature the tariff expects for that day's flow (dashed line) and the period
-average (dotted line). Bars are green when the day was below the expected return
-(bonus) and red when above (fee), and a tap shows return, expected and flow for
+average (dotted line). Bars are green on days with a bonus, red on days with a
+fee and neutral inside the tariff's band, and a tap shows return, expected and flow for
 that specific day. Both widgets need a sync to fill the history; the settings
 button **Fetch the full history again** backfills older days, including their
 temperatures.
 
 Widgets need `compatibility` `>=12.3.0` and are not supported on Homey Cloud.
+
+## Tariffs
+
+`lib/utilities.js` holds a `tariffs` list per utility. Each tariff has `validFrom`
+and `validTo`, and `lib/tariffs.js` prices every day with the one that covers it.
+Without one the price is empty ("no valid tariff for the period"), never the
+nearest tariff. Add a new year as another entry and leave the old one in place.
+
+The bonus or fee is counted from the edge of the neutral band. `bonusTemp: 0` means
+that the tariff only has a fee. The heat price, limits and incentive a user enters
+in the settings replace the tariff on all days.
 
 ## Yearly cost
 
@@ -200,7 +211,8 @@ lib/mitid/              MitID SRP + app authenticator (vendored)
 lib/discovery.js        find client_id/redirect/plant+utility from a portal URL
 lib/kmd.js              KMD plugin API client
 lib/sync.js             normalises API responses into a snapshot
-lib/utilities.js        the utility list with login parameters
+lib/utilities.js        the utility list with login parameters and dated tariffs
+lib/tariffs.js          the tariff, band and cost for a given day
 lib/qr.js               MitID animated QR -> SVG data URIs
 settings/index.html     custom app settings view
 drivers/fjernvarme/     the device
