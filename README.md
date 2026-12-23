@@ -112,8 +112,19 @@ and `validTo`, and `lib/tariffs.js` prices every day with the one that covers it
 Without one the price is empty ("no valid tariff for the period"), never the
 nearest tariff. Add a new year as another entry and leave the old one in place.
 
-The bonus or fee is counted from the edge of the neutral band. `bonusTemp: 0` means
-that the tariff only has a fee. The heat price, limits and incentive a user enters
+| Field | Value |
+| --- | --- |
+| `validFrom`, `validTo` | `"yyyy-mm-dd"`, both days included. Periods of one utility are sorted and never overlap |
+| `priceDkkPerKwh` | DKK per kWh incl. VAT. `null` = no price for the period |
+| `priceDkkPerM3` | DKK per m³ incl. VAT or `null`. Stored, but not used in any cost yet |
+| `fixedFeeDkkPerYear`, `fixedFeeDkkPerM2Year` | DKK incl. VAT. Both `null` = unknown, so no yearly total. One `null` = that fee does not exist |
+| `motivationDkkPerKwhPerK` | DKK per kWh per °C, the same rate for bonus and fee. `null` = no amount is calculated |
+| `bonusTemp` | Bonus below this return temperature. `0` or `null` = no bonus |
+| `penaltyTemp` | Fee above this return temperature. `null` = no fee |
+| `neutralCurve` | Optional, `[[flow, return], ...]` with at least two points: the middle of the band for each flow temperature, or the fee limit when there is no bonus. The band keeps its width, `penaltyTemp - bonusTemp` |
+| `sourceNote` | Text, not shown in the app |
+
+The bonus or fee is counted from the edge of the neutral band. The heat price, limits and incentive a user enters
 in the settings replace the tariff on all days.
 
 ## Yearly cost

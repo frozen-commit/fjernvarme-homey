@@ -52,6 +52,14 @@ test('bonus and fee count from the edge of the band', () => {
   }
 });
 
+test('a fee-only tariff with a curve gives a fee above it and no bonus below it', () => {
+  const rate = { price: 0.8, perK: 0.01, low: null, high: 40, curve: [[57, 49], [79, 30]] };
+  assert.equal(expectedReturn(rate, 57), 49);
+  assert.equal(motivationFor(rate, 45, 57), 0);
+  assert.equal(motivationFor(rate, 50, 57), -0.01);
+  assert.equal(motivationFor(rate, 32, 79), -0.02);
+});
+
 test('the manual fields replace the tariff', () => {
   const config = { utilityId: 'struer-energi', bonusTemp: 20, penaltyTemp: 25, motivationPctPerK: 5, priceDkkPerKwh: 0.9 };
   const rate = rateFor(config, '2026-12-10');
