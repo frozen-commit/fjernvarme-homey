@@ -163,10 +163,11 @@ from a flow.
 
 ## Supported utilities
 
-17 KMD-based utilities are preconfigured by name (Kredsløb, Energi Ikast, Struer
+19 KMD-based utilities are preconfigured by name (Kredsløb, Energi Ikast, Struer
 Energi, Frederikshavn, Vestforsyning, BEOF, Kalundborg, Albertslund, Silkeborg,
-Brønderslev, Lolland, Halsnæs, Kerteminde, Nyborg, ...). Two login mechanisms are
-used, and the app picks the right one per utility:
+Brønderslev, Lolland, Halsnæs, Kerteminde, Nyborg, Glostrup, Ringsted, Fors A/S
+(Roskilde), ...). Two login mechanisms are used, and the app picks the right one
+per utility:
 
 * **Min Forsyning 2** – shared OIDC client, tenant selected by `plant`/`utility`
 * **Easy Energy plugin** – per-utility OIDC client (`OIDCClientId` /
@@ -177,6 +178,14 @@ from the portal (`lib/discovery.js`) and otherwise accepts a manual
 `plant`/`utility` override.
 
 Only Struer Energi has been verified against live data by the author so far.
+
+Frederiksberg Forsyning is in the picker but uses KMD EnergyKey / Webtools 3, a
+different backend that this app does not support yet; it shows as unsupported.
+
+The utility list, the login parameters and the tariffs are imported from
+[DKAnord/fjernvarme-dk-ha](https://github.com/DKAnord/fjernvarme-dk-ha) (MIT)
+with `tools/gen_utilities.py`, so a new tariff or utility does not have to be
+typed in by hand.
 
 ## Install (development)
 
@@ -205,7 +214,7 @@ node tools/login-cli.js <bruger-id>       # real login, prints the 4-digit code
 node tools/login-cli.js <bruger-id> --sync   # + runs the exact sync the app uses
 node tools/hourly-summary.js <bruger-id>     # is the hourly series fresher than the daily one?
 node tools/login-cli.js <id> --deep          # per-unit series shapes (last points per zoom)
-python3 tools/gen_utilities.py            # regenerate lib/utilities.js from the HA list
+python3 tools/gen_utilities.py --upstream <path/to/utilities.json>   # regenerate lib/utilities.js from the HA list
 python3 tools/make_icons.py               # regenerate icons
 python3 tools/release.py 0.3.3            # bump version + build ../fjernvarme-homey.zip
 homey app validate

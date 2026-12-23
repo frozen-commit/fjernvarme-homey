@@ -99,6 +99,16 @@ test('unknown fixed fees are not counted as 0', async (t) => {
   at(t, '2026-12-23');
   stubKmd(t, { day: day(60, 34) });
   const estimate = async (utilityId) => (await runSync({ token: 'x', config: { utilityId, areaM2: 100 } })).annual;
+  // Real tariffs publish their fixed fees, so unknown fees are simulated here.
+  const util = UTILITIES.find((u) => u.id === 'kredslob');
+  const saved = util.tariffs.map((x) => [x.fixedFeeDkkPerYear, x.fixedFeeDkkPerM2Year]);
+  for (const x of util.tariffs) {
+    x.fixedFeeDkkPerYear = null;
+    x.fixedFeeDkkPerM2Year = null;
+  }
+  t.after(() => util.tariffs.forEach((x, i) => {
+    [x.fixedFeeDkkPerYear, x.fixedFeeDkkPerM2Year] = saved[i];
+  }));
   const unknown = await estimate('kredslob');
   assert.ok(unknown.costYearConsumption > 0);
   assert.deepEqual([unknown.fixedFeeYear, unknown.costYearTotal, unknown.costYearEstimate], [null, null, null]);

@@ -20,6 +20,10 @@
   without an expected temperature.
 - Login cookies are no longer stored after a sync. Those from earlier versions are
   deleted, including a browser session you pasted yourself.
+- Added Glostrup Forsyning, Ringsted Forsyning and Fors A/S (Roskilde), and
+  Silkeborg's Min Forsyning 2 parameters. The utility list, the login parameters
+  and all tariffs are generated from DKAnord/fjernvarme-dk-ha by
+  tools/gen_utilities.py, including the fixed fees the tariffs publish.
 
 ## 1.0.2
 
