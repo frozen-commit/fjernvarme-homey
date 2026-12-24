@@ -2,7 +2,7 @@
 
 const { CookieJar } = require('./lib/http');
 const { AuthRequiredError } = require('./lib/auth');
-const { danishDate, pricedHistory, tariffFor, toNumber } = require('./lib/tariffs');
+const { danishDate, pricedHistory, rateFor, tariffFor, toNumber } = require('./lib/tariffs');
 
 const IDENTITY_HOST = 'easy-energy-identity.kmd.dk';
 const PORTAL_HOST = 'minforsyning-2.kmd.dk';
@@ -61,7 +61,10 @@ module.exports = {
           bonusTemp: toNumber(tariff.bonusTemp),
           penaltyTemp: toNumber(tariff.penaltyTemp),
           followsFlow: Array.isArray(tariff.neutralCurve),
-          motivationDkkPerKwhPerK: toNumber(tariff.motivationDkkPerKwhPerK),
+          // in DKK also when the tariff has it in percent of the price
+          motivationDkkPerKwhPerK: rateFor({ utilityId: u.id }, today).perK,
+          motivationPctPerK: toNumber(tariff.motivationPctPerK),
+          motivationMaxPct: toNumber(tariff.motivationMaxPct),
           backend: u.eforsyning ? 'eforsyning' : 'kmd',
           supported: Boolean(u.login || u.eforsyning),
         };

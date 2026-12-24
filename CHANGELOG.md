@@ -11,7 +11,11 @@
 - The expected return temperature at E|Forsyning utilities is the utility's own figure
   for each day.
 - When you change utility, the old utility's history is no longer mixed with the new one.
-- Not included yet: the Horsens cooling incentive, which is a percentage of the price.
+- A cooling incentive in percent of the heat price is now calculated, with its maximum
+  where the tariff has one. Besides Horsens (1 % per °C, at most 35 %) it adds the
+  missing bonus or fee at Frederikshavn, Bornholm (BEOF) and Albertslund, and the
+  missing fee at Brønderslev and Halsnæs. It changes "Your price", the history and the
+  yearly cost there. The monthly cost and its flow cards are without bonus and fee, as before.
 
 ## 1.2.0 (not released)
 

@@ -145,6 +145,9 @@ test('a snapshot in the shared format, with the calendar year from two accountin
   assert.equal(snapshot.balance, null);
   near(economy.costDay, 50 * 0.685);
   near(economy.costYear, 356 * 50 * 0.685);
+  // 8.6 °C below the expected 39 °C, at 1 % per °C
+  assert.equal(economy.motivationDkkPerKwh, 0.0589);
+  near(annual.costYearConsumption, 356 * 50 * (0.685 - 0.0589));
   near(annual.fixedFeeYear, 825 + 100 * 30.625);
 });
 
@@ -274,8 +277,8 @@ test("the day's own expected return temperature replaces the curve, but not the 
   assert.equal(expectedReturn(curve, 52, 39), 39);
   assert.equal(motivationFor(curve, 36, 52, 39), 0.03);
   assert.equal(motivationFor({ ...curve, low: 30, high: 40, curve: null }, 36, 52, 39), 0);
-  // The percentage is not supported yet, so there is no amount.
-  assert.equal(priceDay(config, { date: '2026-12-10', kwh: 50, ret: 30, fwd: 52, exp: 39 }).motivation, null);
+  // Horsens: 9 °C below at 1 % of 0.685
+  assert.equal(priceDay(config, { date: '2026-12-10', kwh: 50, ret: 30, fwd: 52, exp: 39 }).motivation, 0.0617);
 });
 
 // ---------------------------------------------------------------- in the app

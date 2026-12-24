@@ -60,6 +60,22 @@ test('a fee-only tariff with a curve gives a fee above it and no bonus below it'
   assert.equal(motivationFor(rate, 32, 79), -0.02);
 });
 
+test('an incentive in percent follows the price and stops at the maximum', () => {
+  const amount = (config, date, ret, fwd) => motivationFor(rateFor(config, date), ret, fwd);
+  const horsens = { utilityId: 'fjernvarme-horsens' }; // 1 %, at most 35 %; expected 39 °C at 52 °C flow
+  assert.equal(amount(horsens, '2026-12-10', 29, 52), 0.0685);
+  assert.equal(amount(horsens, '2027-01-10', 29, 52), 0.0705);
+  assert.equal(amount(horsens, '2026-12-10', 49, 52), -0.0685);
+  assert.equal(amount(horsens, '2026-12-10', 80, 95), -0.2397); // 47 °C above 33: 35 % of 0.685
+  assert.equal(amount({ ...horsens, priceDkkPerKwh: 1 }, '2026-12-10', 29, 52), 0.1);
+  assert.equal(amount({ ...horsens, motivationPctPerK: 2 }, '2026-12-10', 80, 95), -0.94); // the user's own 2 øre
+  assert.equal(amount({ utilityId: 'frederikshavn-forsyning' }, '2027-01-10', 25, 60), 0.0481);
+  assert.equal(amount({ utilityId: 'beof' }, '2027-01-10', 37, 60), 0);
+  assert.equal(amount({ utilityId: 'bronderslev-forsyning' }, '2026-12-10', 25, 60), 0); // only a fee
+  assert.equal(amount({ utilityId: 'halsnaes-forsyning' }, '2026-12-10', 51, 57), -0.0066);
+  assert.equal(amount({ utilityId: 'bronderslev-forsyning' }, '2027-01-10', 35, 60), null); // no tariff, no guess
+});
+
 test('the manual fields replace the tariff', () => {
   const config = { utilityId: 'struer-energi', bonusTemp: 20, penaltyTemp: 25, motivationPctPerK: 5, priceDkkPerKwh: 0.9 };
   const rate = rateFor(config, '2026-12-10');

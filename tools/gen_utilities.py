@@ -120,17 +120,31 @@ def periods(tariffs):
     return out
 
 
+def percent_incentive(t):
+    """(% per °C, max %). Only one rate for bonus and fee is supported, so a tariff
+    with two different ones gets none, instead of a wrong one."""
+    pct = t.get("motivation_pct_per_k")
+    others = [t.get("motivation_bonus_pct_per_k"), t.get("motivation_penalty_pct_per_k")]
+    if not pct or any(o is not None and o != pct for o in others):
+        return None, None
+    return pct, t.get("motivation_max_pct")
+
+
 def tariff_block(valid_from, valid_to, t, curve):
     bonus = t.get("bonus_temp")
+    pct, max_pct = percent_incentive(t)
     return {
         "validFrom": valid_from,
         "validTo": valid_to,
         "priceDkkPerKwh": t.get("price_dkk_per_kwh"),
         "priceDkkPerM3": t.get("price_dkk_per_m3"),
         "motivationDkkPerKwhPerK": t.get("motivation_dkk_per_kwh_per_k"),
+        # Only on the tariffs that have them, like the percentage in upstream.
+        **({"motivationPctPerK": pct} if pct else {}),
+        **({"motivationMaxPct": max_pct} if max_pct else {}),
         "bonusTemp": bonus if bonus else None,  # 0 and null both mean: no bonus
         "penaltyTemp": t.get("penalty_temp"),
-        "neutralCurve": curve or t.get("expected_return_by_forward_temp") or None,
+        "neutralCurve": t.get("expected_return_by_forward_temp") or curve or None,
         "fixedFeeDkkPerYear": t.get("fixed_fee_dkk_per_year"),
         "fixedFeeDkkPerM2Year": t.get("fixed_fee_dkk_per_m2_year"),
         "sourceNote": (t.get("source_note") or "")[:400] or None,

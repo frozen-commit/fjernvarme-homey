@@ -124,13 +124,19 @@ nearest tariff. Add a new year as another entry and leave the old one in place.
 | `priceDkkPerM3` | DKK per m³ of circulating heating water incl. VAT. `0` or `null` = the utility does not charge it |
 | `fixedFeeDkkPerYear`, `fixedFeeDkkPerM2Year` | DKK incl. VAT. Both `null` = unknown, so no yearly total. One `null` = that fee does not exist |
 | `motivationDkkPerKwhPerK` | DKK per kWh per °C, the same rate for bonus and fee. `null` = no amount is calculated |
+| `motivationPctPerK` | Optional, instead of the field above: percent of the heat price per °C. It follows the price of the day, also one the user entered |
+| `motivationMaxPct` | Optional: the most the percentage bonus or fee can be, in percent of the heat price |
 | `bonusTemp` | Bonus below this return temperature. `0` or `null` = no bonus |
 | `penaltyTemp` | Fee above this return temperature. `null` = no fee |
 | `neutralCurve` | Optional, `[[flow, return], ...]` with at least two points: the middle of the band for each flow temperature, or the fee limit when there is no bonus. The band keeps its width, `penaltyTemp - bonusTemp` |
 | `sourceNote` | Text, not shown in the app |
 
 The bonus or fee is counted from the edge of the neutral band. The heat price, m³ price, limits and
-incentive a user enters in the settings replace the tariff on all days.
+incentive a user enters in the settings replace the tariff on all days. An incentive entered
+by the user has no maximum.
+
+Some utilities settle the incentive on the average temperatures of the whole year (Horsens
+and Brønderslev do). The app calculates it day by day, so the sum is an estimate there.
 
 The m³ charge is priced from the heat meter's own volume (`circulation`), never
 from the tap water meter (`water`). It is part of the cost per day, month and year.

@@ -378,6 +378,8 @@
           'price.tariff': 'Takst {year}: {price} \u00f8re/kWh',
           'price.band': 'neutralt retur {min}-{max} °C',
           'price.feeOver': 'gebyr over {max} °C',
+          'price.percent': 'motivation {pct} % af prisen pr. °C',
+          'price.percentMax': 'motivation {pct} % af prisen pr. °C, højst {max} %',
           'price.followsFlow': 'forventet retur afhænger af fremløbet',
           'price.noTariff': 'Ingen gyldig takst for perioden',
           'price.noTariffHint': 'Appen har ingen takst for værket, der gælder i dag. Indtast varmeprisen selv for at få priser, og m³-prisen, hvis værket har en.',
@@ -492,6 +494,8 @@
           'price.tariff': 'Tariff {year}: {price} oere/kWh',
           'price.band': 'neutral return {min}-{max} °C',
           'price.feeOver': 'fee above {max} °C',
+          'price.percent': 'incentive {pct}% of the price per °C',
+          'price.percentMax': 'incentive {pct}% of the price per °C, at most {max}%',
           'price.followsFlow': 'expected return depends on the flow temperature',
           'price.noTariff': 'No valid tariff for the period',
           'price.noTariffHint': 'The app has no tariff for this utility that applies today. Enter the heat price yourself to get prices, and the m³ price if the utility has one.',
@@ -668,6 +672,10 @@
           if (!u.bonusTemp && u.penaltyTemp) parts.push(t('price.feeOver', { max: u.penaltyTemp }));
           else if (u.bonusTemp && u.bonusTemp === u.penaltyTemp && u.followsFlow) parts.push(t('price.followsFlow'));
           else if (u.bonusTemp && u.penaltyTemp) parts.push(t('price.band', { min: u.bonusTemp, max: u.penaltyTemp }));
+          if (u.motivationPctPerK) {
+            const pct = (value) => Number(value).toLocaleString(lang === 'en' ? 'en-GB' : 'da-DK');
+            parts.push(t(u.motivationMaxPct ? 'price.percentMax' : 'price.percent', { pct: pct(u.motivationPctPerK), max: pct(u.motivationMaxPct) }));
+          }
           $('tariffHint').textContent = parts.join(' · ');
         }
 
