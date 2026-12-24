@@ -23,8 +23,8 @@ portal through KMD's Easy Energy / Min Forsyning 2 platform or E|Forsyning.
 | `fjernvarme_price` | Heat price from the utility tariff (øre/kWh) |
 | `fjernvarme_price_effective` | Energy price minus the cooling bonus or plus the fee (øre/kWh), without any m³ charge |
 | `fjernvarme_price_volume` | m³ charge of the latest day spread over its kWh (øre/kWh). Only added for utilities that charge per m³ |
-| `fjernvarme_cost_day` | Cost for the latest day (DKK), including any m³ charge |
-| `fjernvarme_cost_month` | Cost month to date (DKK), including any m³ charge |
+| `fjernvarme_cost_day` | Cost for the latest day (DKK), including the cooling bonus or fee and any m³ charge |
+| `fjernvarme_cost_month` | Cost month to date (DKK), including the cooling bonus or fee and any m³ charge |
 | `fjernvarme_motivation` | Cooling bonus, positive, or penalty, negative (øre/kWh) |
 | `fjernvarme_last_sync` | When data was last fetched |
 
@@ -56,9 +56,10 @@ The threshold for `month_cost_threshold` is an app setting rather than a flow
 argument, because Homey matches a trigger's own arguments and the app cannot know
 which values a user configured in their flows.
 
-At utilities that charge per m³ the monthly cost includes that charge since 1.2.0,
-so `month_cost_threshold` and `month_cost_over` can start earlier in the month than
-before. That is intended: the earlier figure was too low.
+Since 1.2.0 the monthly cost that `month_cost_threshold` and `month_cost_over` use
+includes the cooling bonus or fee and any m³ charge. A fee or a m³ charge makes them
+start earlier in the month than before, a bonus later. That is intended: the amount is
+now the sum of the days in the history.
 
 ## Consumption history and Homey Insights
 
@@ -135,8 +136,15 @@ The bonus or fee is counted from the edge of the neutral band. The heat price, m
 incentive a user enters in the settings replace the tariff on all days. An incentive entered
 by the user has no maximum.
 
-Some utilities settle the incentive on the average temperatures of the whole year (Horsens
-and Brønderslev do). The app calculates it day by day, so the sum is an estimate there.
+The cost per day, month and year is the sum of the same daily cost as in the history: energy
+with that day's bonus or fee, plus any m³ charge. A day without a return temperature counts
+without bonus or fee until the temperature arrives. For earlier months where KMD has fewer
+days than its monthly total, the year scales the known days up to that total.
+
+Some utilities settle the incentive on the average temperatures of the whole year (Horsens,
+Brønderslev, Kalundborg and Bornholm do) or of each month (Albertslund). The app calculates it
+day by day, so the sum is an estimate there. Brønderslev only has a fee, so warm days can add
+a fee in the app even when the average for the year stays below the limit.
 
 The m³ charge is priced from the heat meter's own volume (`circulation`), never
 from the tap water meter (`water`). It is part of the cost per day, month and year.

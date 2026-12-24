@@ -143,11 +143,12 @@ test('a snapshot in the shared format, with the calendar year from two accountin
   near(circulation.m3Month, 44);
   near(circulation.m3Year, 712);
   assert.equal(snapshot.balance, null);
-  near(economy.costDay, 50 * 0.685);
-  near(economy.costYear, 356 * 50 * 0.685);
   // 8.6 °C below the expected 39 °C, at 1 % per °C
   assert.equal(economy.motivationDkkPerKwh, 0.0589);
-  near(annual.costYearConsumption, 356 * 50 * (0.685 - 0.0589));
+  near(economy.costDay, 50 * (0.685 - 0.0589));
+  near(economy.costMonth, 22 * 50 * (0.685 - 0.0589));
+  near(economy.costYear, 356 * 50 * (0.685 - 0.0589));
+  assert.equal(annual.costYearConsumption, economy.costYear);
   near(annual.fixedFeeYear, 825 + 100 * 30.625);
 });
 
@@ -156,7 +157,7 @@ test('January: the new tariff, and the accounting year that started in July', as
   stubServer(t, { forbrug: ({ year }) => answer(year === 2026 ? days('2026-06-30', '2027-01-03') : days('2025-06-30', '2026-06-30')) });
   const { snapshot } = await sync();
   near(snapshot.heat.kwhYear, 100);
-  near(snapshot.economy.costYear, 100 * 0.705);
+  near(snapshot.economy.costYear, 100 * (0.705 - 0.0606)); // 8.6 °C bonus at the 2027 price
 });
 
 test('energy units come from the line, and an unknown one stops the sync', () => {

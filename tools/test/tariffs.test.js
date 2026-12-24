@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { UTILITIES, byId } = require('../../lib/utilities');
 const { rateFor, tariffFor, expectedReturn, motivationFor, pricedHistory } = require('../../lib/tariffs');
 const { runSync } = require('../../lib/sync');
-const { stubKmd } = require('./helpers');
+const { createApp, stubKmd } = require('./helpers');
 
 const at = (t, date) => t.mock.timers.enable({ apis: ['Date'], now: new Date(`${date}T08:00:00Z`) });
 const day = (kwh, ret, fwd = 60) => () => ({ kwh, ret, fwd });
@@ -140,6 +140,60 @@ test('the year uses each day\'s own bonus, not the latest day\'s', async (t) => 
   const from = new Date('2026-01-01T00:00:00Z');
   const { economy, annual, heat } = await runSync({ token: 'x', config: { utilityId: 'struer-energi' }, historyFrom: from });
   assert.equal(economy.motivationDkkPerKwh, -0.05);
-  assert.equal(economy.costYear, Math.round(heat.kwhYear * 0.725 * 100) / 100);
-  assert.equal(annual.costYearConsumption, Math.round((heat.kwhYear * 0.725 + 10 * 10 * 0.05) * 100) / 100);
+  assert.equal(economy.costYear, Math.round((heat.kwhYear * 0.725 + 10 * 10 * 0.05) * 100) / 100);
+  assert.equal(annual.costYearConsumption, economy.costYear);
+});
+
+test('day, month and year are the sum of the same days in the history', async (t) => {
+  at(t, '2026-12-23');
+  // Kalundborg has both a bonus, a fee and a m³ price: 45 °C, 0.00375 DKK/kWh/°C, 0.625 DKK/m³.
+  const temperature = { '2026-12-19': 35, '2026-12-20': 55, '2026-12-21': 35 };
+  let latest = 35;
+  stubKmd(t, {
+    units: ['kWh', 'm³'],
+    day: (date) => ({
+      kwh: 40 + Number(date.slice(8)),
+      m3: 2,
+      ret: date === '2026-12-21' ? latest : temperature[date] || (date < '2026-06-01' ? 50 : 45),
+      fwd: 70,
+    }),
+  });
+  const config = { utilityId: 'kalundborg-forsyning' };
+  const historyFrom = new Date('2025-11-01T00:00:00Z');
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.02, `${actual} != ${expected}`);
+  const compare = async () => {
+    const { economy, annual, history } = await runSync({ token: 'x', config, historyFrom });
+    const priced = pricedHistory(history, config);
+    const sum = (prefix) => priced.filter((pt) => pt.date.startsWith(prefix)).reduce((total, pt) => total + pt.cost, 0);
+    near(economy.costDay, sum('2026-12-21'));
+    near(economy.costMonth, sum('2026-12'));
+    near(economy.costYear, sum('2026'));
+    assert.equal(economy.costYear, annual.costYearConsumption);
+    return { costDay: economy.costDay, cost: (date) => sum(date) };
+  };
+
+  const bonus = await compare();
+  near(bonus.costDay, 61 * (0.80625 - 0.0375) + 2 * 0.625);
+  near(bonus.cost('2026-12-20'), 60 * (0.80625 + 0.0375) + 2 * 0.625);
+  latest = 55;
+  near((await compare()).costDay, 61 * (0.80625 + 0.0375) + 2 * 0.625);
+  latest = null; // no temperature yet: neutral, as in the history
+  near((await compare()).costDay, 61 * 0.80625 + 2 * 0.625);
+});
+
+test('the monthly limit uses the cost with bonus or fee', async (t) => {
+  at(t, '2026-12-23');
+  let ret = 40; // a fee of 5 °C at Struer
+  stubKmd(t, { day: () => ({ kwh: 50, ret, fwd: 60 }) });
+  const crossed = async () => {
+    const { economy } = await runSync({ token: 'x', config: { utilityId: 'struer-energi' }, historyFrom: new Date('2026-12-01T00:00:00Z') });
+    const { app, fired } = await createApp({ config: { utilityId: 'struer-energi', monthCostThreshold: 780 } });
+    t.after(() => app.onUninit());
+    await app._evaluateMonthCost({ economy });
+    return fired.filter(({ id }) => id === 'month_cost_threshold').map(({ tokens }) => tokens.cost);
+  };
+  // 21 days of 50 kWh are 761.25 DKK without bonus or fee
+  assert.deepEqual(await crossed(), [813.75]);
+  ret = 28;
+  assert.deepEqual(await crossed(), []);
 });
