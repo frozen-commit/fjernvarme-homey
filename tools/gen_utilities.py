@@ -62,9 +62,10 @@ LOGIN_OVERRIDES = {
 # exists (upstream: webtools).
 OTHER_BACKENDS = {"frederiksberg-forsyning"}
 
-# E|Forsyning utilities we have seen real data from. Others are added here one at a
-# time, because units and fields can differ between utilities.
-EFORSYNING = {"fjernvarme-horsens"}
+# E|Forsyning utilities to include: None = every E|Forsyning utility in upstream's
+# list. Upstream marks each one as confirmed or pending_test (not seen live yet);
+# the picker shows the unconfirmed ones as "not tested yet".
+EFORSYNING = None
 
 HEADER = """'use strict';
 
@@ -208,7 +209,9 @@ def main():
         add(u["id"], u["name"], u["city"], u["portal_url"], u.get("status"), login, tariffs)
 
     for u in upstream["utilities"]:
-        if u["id"] not in EFORSYNING:
+        if u.get("backend") != "eforsyning":
+            continue
+        if EFORSYNING is not None and u["id"] not in EFORSYNING:
             continue
         extra = list(extra_tariffs.get(u["id"]) or [])
         if extra:
