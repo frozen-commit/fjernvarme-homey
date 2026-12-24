@@ -38,7 +38,7 @@ Flow cards:
 
 | Card | Type | Purpose |
 | --- | --- | --- |
-| `sync_now` | action | Start a sync from a flow. KMD needs a MitID approval; E|Forsyning runs by itself |
+| `sync_now` | action | Start a sync from a flow. KMD needs a MitID approval; E\|Forsyning runs by itself |
 | `otp_ready` | trigger | The MitID code is ready, carrying the code as a token |
 | `sync_completed` | trigger | Data was fetched, with the latest day's kWh and return temperature |
 | `sync_failed` | trigger | A sync failed, with the error message |
