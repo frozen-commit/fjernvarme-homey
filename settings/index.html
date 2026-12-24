@@ -356,6 +356,7 @@
           'utility.saved': 'Gemt: {name}',
           'utility.savedManual': 'Manuel plant/utility gemt',
           'utility.unverified': 'ikke verificeret',
+          'utility.untested': 'ikke afprøvet endnu',
           'price.title': 'Priser og afkøling',
           'price.kwh': 'Varmepris (\u00f8re/kWh)',
           'price.m3': 'Pris pr. m³ (kr.)',
@@ -472,6 +473,7 @@
           'utility.saved': 'Saved: {name}',
           'utility.savedManual': 'Manual plant/utility saved',
           'utility.unverified': 'unverified',
+          'utility.untested': 'not tested yet',
           'price.title': 'Prices and cooling',
           'price.kwh': 'Heat price (oere/kWh)',
           'price.m3': 'Price per m³ (DKK)',
@@ -563,6 +565,10 @@
           }
           $('uiLang').value = lang;
           badge((state.status || {}).state);
+          for (const opt of $('utilitySelect').options) {
+            const u = utilityList.find((x) => x.id === opt.value);
+            if (u) opt.textContent = utilityLabel(u);
+          }
           showUtilityHint();
           render();
         }
@@ -633,6 +639,11 @@
           qrFrames = [];
         }
 
+        function utilityLabel(u) {
+          const note = !u.supported ? 'utility.unverified' : u.backend === 'eforsyning' && !u.confirmed ? 'utility.untested' : '';
+          return u.name + (u.city ? ' · ' + u.city : '') + (note ? ' (' + t(note) + ')' : '');
+        }
+
         async function loadUtilities() {
           try {
             const data = await homeyApi('GET', '/utilities', null);
@@ -642,7 +653,7 @@
             for (const u of utilityList) {
               const opt = document.createElement('option');
               opt.value = u.id;
-              opt.textContent = u.name + (u.city ? ' · ' + u.city : '') + (u.supported ? '' : ' (' + t('utility.unverified') + ')');
+              opt.textContent = utilityLabel(u);
               sel.appendChild(opt);
             }
             sel.value = (state.config && state.config.utilityId) || data.current || '';

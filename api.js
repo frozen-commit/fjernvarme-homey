@@ -67,6 +67,8 @@ module.exports = {
           motivationMaxPct: toNumber(tariff.motivationMaxPct),
           backend: u.eforsyning ? 'eforsyning' : 'kmd',
           supported: Boolean(u.login || u.eforsyning),
+          // confirmed in DKAnord's list, see tools/gen_utilities.py
+          confirmed: Boolean(u.confirmed),
         };
       }),
     };
