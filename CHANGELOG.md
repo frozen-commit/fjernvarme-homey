@@ -1,6 +1,6 @@
 # Changelog
 
-## Not released
+## 1.2.0
 
 - New: Fjernvarme Horsens, the first utility on E|Forsyning. You log in with your
   customer number and web PIN instead of MitID, and the app then syncs by itself
@@ -16,9 +16,6 @@
   missing bonus or fee at Frederikshavn, Bornholm (BEOF) and Albertslund, and the
   missing fee at Brønderslev and Halsnæs. It changes "Your price", the history and
   the cost per day, month and year there.
-
-## 1.2.0 (not released)
-
 - The price per m³ of circulating heating water is now part of the costs at the
   utilities that charge it: Envafors, Kalundborg, Lolland (both areas) and
   Kerteminde. It is included per day, month and year, in the history and in the
