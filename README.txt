@@ -50,8 +50,8 @@ the limit, no sync for too long, MitID code is ready, and a condition for
 
 Good to know
 ------------
-- The app includes 17 preconfigured Danish utilities; others can be entered
-  manually.
+- The app includes 21 preconfigured Danish utilities: 20 on KMD Min Forsyning and
+  Fjernvarme Horsens on E|Forsyning; others can be entered manually.
 - MitID (the KMD utilities) needs one approval per sync. The code is shown in the settings and a flow
   can send it as a push notification.
 - Widgets require Homey Pro with firmware 12.3 or newer.

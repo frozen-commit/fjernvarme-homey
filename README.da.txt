@@ -48,8 +48,8 @@ grænsen, ingen sync i for mange dage, MitID-koden er klar, og en betingelse for
 
 Godt at vide
 ------------
-- Appen indeholder 17 forudindstillede danske fjernvarmeværker. Ukendte værker kan
-  indtastes manuelt.
+- Appen indeholder 21 forudindstillede danske fjernvarmeværker: 20 på KMD Min
+  Forsyning og Fjernvarme Horsens på E|Forsyning. Ukendte værker kan indtastes manuelt.
 - MitID (KMD-værkerne) kræver en godkendelse pr. sync. Koden vises i indstillingerne, og et flow
   kan sende den som push.
 - Widgets kræver Homey Pro med firmware 12.3 eller nyere.

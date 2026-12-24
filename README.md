@@ -14,7 +14,7 @@ portal through KMD's Easy Energy / Min Forsyning 2 platform or E|Forsyning.
 | `fjernvarme_kwh_day` | Consumption for the latest complete day (kWh) |
 | `fjernvarme_kwh_month` | Month to date (kWh) |
 | `fjernvarme_kwh_year` | Year to date (kWh) |
-| `measure_temperature` | Return temperature (°C, from KMD cooling data) |
+| `measure_temperature` | Return temperature (°C) |
 | `fjernvarme_forward_temp` | Flow/supply temperature (°C) |
 | `fjernvarme_expected_return_temp` | Neutral return temperature the tariff expects (°C) |
 | `fjernvarme_cooling` | Flow − return (°C) |
@@ -38,7 +38,7 @@ Flow cards:
 
 | Card | Type | Purpose |
 | --- | --- | --- |
-| `sync_now` | action | Start a MitID sync from a flow |
+| `sync_now` | action | Start a sync from a flow. KMD needs a MitID approval; E|Forsyning runs by itself |
 | `otp_ready` | trigger | The MitID code is ready, carrying the code as a token |
 | `sync_completed` | trigger | Data was fetched, with the latest day's kWh and return temperature |
 | `sync_failed` | trigger | A sync failed, with the error message |
@@ -64,14 +64,14 @@ now the sum of the days in the history.
 ## Consumption history and Homey Insights
 
 Homey's Insights can only store a value at the moment the app writes it, and a
-backfill is not possible. KMD's own daily series is therefore kept by the app:
+backfill is not possible. The utility's own daily series is therefore kept by the app:
 
 * the **first** sync fetches every day the account has (back to the month KMD
   starts reporting, otherwise 400 days);
 * later syncs fetch only the days since the last complete day, minus four days of
   overlap, because KMD backfills with about two days of lag;
-* **Fetch the full history again** in the settings re-reads everything (it needs
-  a fresh MitID approval like any sync).
+* **Fetch the full history again** in the settings re-reads everything (for the KMD
+  utilities it needs a fresh MitID approval like any sync; E|Forsyning runs by itself).
 
 The settings view draws the result as a daily bar chart (30 / 90 / 365 days) with
 totals, average and maximum, so the curve does not depend on how often you sync.
@@ -101,7 +101,8 @@ calls its own API and draws the bars itself.
 * `preview-light.png` / `preview-dark.png` are required for the widget gallery.
 
 A second widget, `widgets/temperature` ("Return temperature"), plots the daily
-return temperature from KMD's cooling endpoint together with the neutral
+return temperature from the utility's data (KMD's cooling endpoint or E|Forsyning's
+daily lines) together with the neutral
 temperature the tariff expects for that day's flow (dashed line) and the period
 average (dotted line). Bars are green on days with a bonus, red on days with a
 fee and neutral inside the tariff's band, and a tap shows return, expected and flow for
@@ -226,11 +227,12 @@ asks for the customer number and web PIN and stores nothing.
 Fjernvarme Horsens uses E|Forsyning. More of its utilities can be added in `EFORSYNING`
 in `tools/gen_utilities.py`. The rest of this section is about KMD.
 
-20 KMD-based utilities are preconfigured by name (Kredsløb, Energi Ikast, Struer
-Energi, Frederikshavn, Vestforsyning, BEOF, Kalundborg, Albertslund, Silkeborg,
-Brønderslev, Lolland, Halsnæs, Kerteminde, Nyborg, Glostrup, Ringsted, Fors A/S
-(Roskilde), ...). Two login mechanisms are used, and the app picks the right one
-per utility:
+20 KMD-based utilities are preconfigured with login parameters (Kredsløb, Energi
+Ikast, Struer Energi, Frederikshavn, Vestforsyning, BEOF, Kalundborg, Albertslund,
+Silkeborg, Brønderslev, Lolland, Halsnæs, Kerteminde, Nyborg, Glostrup, Ringsted,
+Fors A/S (Roskilde), ...). The picker has 22 entries in all: those 20, Frederiksberg Forsyning
+without login parameters (see below), and Fjernvarme Horsens on E|Forsyning. Two login mechanisms
+are used for the KMD ones, and the app picks the right one per utility:
 
 * **Min Forsyning 2** – shared OIDC client, tenant selected by `plant`/`utility`
 * **Easy Energy plugin** – per-utility OIDC client (`OIDCClientId` /
@@ -240,7 +242,8 @@ For utilities that are not in the list, the app tries to discover the parameters
 from the portal (`lib/discovery.js`) and otherwise accepts a manual
 `plant`/`utility` override.
 
-Only Struer Energi has been verified against live data by the author so far.
+Among the KMD utilities only Struer Energi has been verified against live data by the
+author so far. Fjernvarme Horsens is verified on E|Forsyning (see above).
 
 Lolland Forsyning has two price areas. The main entry is Nakskov/Søllested, and
 **Lolland Forsyning (øst)** covers Bandholm, Nørreballe, Østofte and Stokkemarke.
@@ -267,13 +270,13 @@ npm i -g homey
 homey login
 homey select --name <your Homey>
 git clone <this repo>
-cd homey-fjernvarme
+cd fjernvarme-homey
 homey app install
 ```
 
 Then in the Homey app: **Devices → Add → Fjernvarme DK**, and
-**More → Apps → Fjernvarme DK → Settings** to pick your utility and start a
-MitID login.
+**More → Apps → Fjernvarme DK → Settings** to pick your utility and log in (MitID for the KMD
+utilities, customer number and web PIN for E|Forsyning).
 
 ## Development
 
@@ -284,22 +287,25 @@ node tools/login-cli.js <bruger-id>       # real login, prints the 4-digit code
 node tools/login-cli.js <bruger-id> --sync   # + runs the exact sync the app uses
 node tools/hourly-summary.js <bruger-id>     # is the hourly series fresher than the daily one?
 node tools/login-cli.js <id> --deep          # per-unit series shapes (last points per zoom)
+node tools/eforsyning-cli.js <utility>       # one E|Forsyning sync from a terminal, stores nothing
 python3 tools/gen_utilities.py --upstream <path/to/utilities.json>   # regenerate lib/utilities.js from the HA list
 python3 tools/make_icons.py               # regenerate icons
-python3 tools/release.py 0.3.3            # bump version + build ../fjernvarme-homey.zip
+python3 tools/release.py 1.3.0            # bump version + build ../fjernvarme-homey.zip
 homey app validate
 ```
 
 Layout:
 
 ```
-app.js                  app lifecycle, MitID login orchestration, flow cards
+app.js                  app lifecycle, login orchestration, auto sync, flow cards
 api.js                  endpoints used by settings/index.html
 lib/auth.js             OIDC PKCE, token exchange, silent re-authorize attempt
 lib/nemlogin.js         NemLog-in + KMD identity + MitID orchestration
 lib/mitid/              MitID SRP + app authenticator (vendored)
 lib/discovery.js        find client_id/redirect/plant+utility from a portal URL
 lib/kmd.js              KMD plugin API client
+lib/http.js             HTTP(S) requests with a cookie jar, timeouts and a total limit
+lib/history.js          the daily history and which days a sync reads
 lib/sync.js             reads KMD's API for a snapshot
 lib/eforsyning.js       E|Forsyning client and parsing
 lib/eforsyning-sync.js  reads E|Forsyning for a snapshot
@@ -309,7 +315,7 @@ lib/tariffs.js          the tariff, band and cost for a given day
 lib/qr.js               MitID animated QR -> SVG data URIs
 settings/index.html     custom app settings view
 drivers/fjernvarme/     the device
-tools/                  developer scripts (login CLI, cookie helpers, icon/release)
+tools/                  developer scripts (KMD login CLI, E|Forsyning CLI, utility import, icon/release)
 ```
 
 ## Credits
