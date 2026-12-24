@@ -2,9 +2,9 @@
 
 Homey Pro app that brings Danish district heating ("fjernvarme") consumption into
 Homey as sensors and flow cards. Data comes from the utility's own self-service
-portal through KMD's Easy Energy / Min Forsyning 2 platform.
+portal through KMD's Easy Energy / Min Forsyning 2 platform or E|Forsyning.
 
-> Unofficial community app. Not affiliated with KMD, the utility companies or
+> Unofficial community app. Not affiliated with KMD, E|Forsyning, the utility companies or
 > Athom. Use at your own risk.
 
 ## What you get
@@ -161,6 +161,8 @@ the tariff" rather than an override.
 
 ## How login works (important)
 
+### KMD utilities: MitID
+
 KMD's identity provider only issues an access token after a real interactive
 login:
 
@@ -175,7 +177,40 @@ app shows the 4-digit code (or the animated QR) and you approve in the MitID app
 The 4-digit code is also sent as a push notification, so a sync can be started
 from a flow.
 
+### E|Forsyning utilities: customer number and web PIN
+
+There is no MitID here, so the app logs in and syncs by itself: about every 12 hours,
+again after an hour (then 2, 4, 8 and 12) when a sync fails, and after a day when the
+login was refused. After three refused logins in a row it stops until you save the login
+or start a sync yourself. "Sync now" works from a flow as well.
+
+The customer number and web PIN are stored in the app settings on the Homey, under
+their own key that no endpoint returns. The access hash made from the PIN is part of
+E|Forsyning's URLs, so errors and log lines only name the step that failed.
+
+* **Accounting year.** E|Forsyning answers per accounting year (Horsens: 1 July to
+  30 June). Every sync reads the current and the previous one, which always covers the
+  calendar year that the app's year figures follow.
+* **Days.** A line from 22-12 to 23-12 is the consumption of 22-12. Month totals are
+  summed from the days, because the utility's month lines are shifted by a day.
+* **Lines over several days** are spread evenly, so totals are right. Such days are
+  never shown as "latest day".
+* **Units** come from each line (kWh, MWh or GJ). An unknown unit stops the sync.
+* **Expected return temperature** is the utility's own figure per day when the tariff has
+  a curve.
+* **Several installations**: a single heating installation is chosen by itself,
+  otherwise you choose in the settings.
+
+Confirmed with real data from Fjernvarme Horsens only. Not confirmed: other utilities'
+units and fields, e-mail login, several installations and answers without data.
+
+`node tools/eforsyning-cli.js` runs one sync from a terminal and prints the figures. It
+asks for the customer number and web PIN and stores nothing.
+
 ## Supported utilities
+
+Fjernvarme Horsens uses E|Forsyning. More of its utilities can be added in `EFORSYNING`
+in `tools/gen_utilities.py`. The rest of this section is about KMD.
 
 20 KMD-based utilities are preconfigured by name (Kredsløb, Energi Ikast, Struer
 Energi, Frederikshavn, Vestforsyning, BEOF, Kalundborg, Albertslund, Silkeborg,
@@ -251,7 +286,10 @@ lib/nemlogin.js         NemLog-in + KMD identity + MitID orchestration
 lib/mitid/              MitID SRP + app authenticator (vendored)
 lib/discovery.js        find client_id/redirect/plant+utility from a portal URL
 lib/kmd.js              KMD plugin API client
-lib/sync.js             normalises API responses into a snapshot
+lib/sync.js             reads KMD's API for a snapshot
+lib/eforsyning.js       E|Forsyning client and parsing
+lib/eforsyning-sync.js  reads E|Forsyning for a snapshot
+lib/snapshot.js         figures and prices, shared by both backends
 lib/utilities.js        the utility list with login parameters and dated tariffs
 lib/tariffs.js          the tariff, band and cost for a given day
 lib/qr.js               MitID animated QR -> SVG data URIs

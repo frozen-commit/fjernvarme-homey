@@ -60,8 +60,10 @@ module.exports = {
           tariffYear: tariff.validFrom ? tariff.validFrom.slice(0, 4) : null,
           bonusTemp: toNumber(tariff.bonusTemp),
           penaltyTemp: toNumber(tariff.penaltyTemp),
+          followsFlow: Array.isArray(tariff.neutralCurve),
           motivationDkkPerKwhPerK: toNumber(tariff.motivationDkkPerKwhPerK),
-          supported: !!u.login,
+          backend: u.eforsyning ? 'eforsyning' : 'kmd',
+          supported: Boolean(u.login || u.eforsyning),
         };
       }),
     };
@@ -78,6 +80,7 @@ module.exports = {
       historyFetchedAt: homey.settings.get('historyFetchedAt') || null,
       session: { present: !jar.isEmpty(), hosts: summariseCookies(jar) },
       login: app.loginState,
+      eforsyning: app.eforsyningState,
       snapshot: app.snapshot && {
         ...app.snapshot,
         history: pricedHistory(app.snapshot.history, app.config),
@@ -134,6 +137,24 @@ module.exports = {
     } catch (err) {
       return { ok: false, error: err.message };
     }
+  },
+
+  /** POST /eforsyningSync - save what was typed and start a sync; the view follows it in /state */
+  async eforsyningSync({ homey, body }) {
+    try {
+      const { user, pin, installation } = body || {};
+      if (user || pin || installation != null) homey.app.saveEforsyning({ user, pin, installation });
+      await homey.app.beginSync({ reason: 'settings' });
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  },
+
+  /** POST /eforsyningClear - delete the customer number and web PIN */
+  async eforsyningClear({ homey }) {
+    homey.app.clearEforsyning();
+    return { ok: true };
   },
 
   /** POST /loginCancel */

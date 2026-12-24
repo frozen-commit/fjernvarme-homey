@@ -64,11 +64,12 @@
       .row { display: flex; gap: 10px; flex-wrap: wrap; }
       .row > * { flex: 1 1 150px; }
       label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
-      input[type="text"], input[type="number"], select, textarea {
+      input[type="text"], input[type="password"], input[type="number"], select, textarea {
         width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
         background: var(--field); color: var(--fg); -webkit-text-fill-color: var(--fg);
         caret-color: var(--fg); font: inherit;
       }
+      #efCard input::placeholder { -webkit-text-fill-color: var(--muted); }
       textarea { min-height: 84px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
       .btn { appearance: none; border: 1px solid var(--border); background: transparent; color: var(--fg);
         padding: 10px 14px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
@@ -112,7 +113,7 @@
     </div>
 
     <h1 data-i18n="title">Fjernvarme DK</h1>
-    <div class="sub" data-i18n="subtitle">KMD Min Forsyning 2 · dansk fjernvarme</div>
+    <div class="sub" data-i18n="subtitle">KMD Min Forsyning 2 og E|Forsyning · dansk fjernvarme</div>
 
     <div class="card">
       <h2 data-i18n="status.title">Status</h2>
@@ -124,7 +125,30 @@
       <div id="statusMsg" class="msg"></div>
     </div>
 
-    <div class="card">
+    <div class="card hidden" id="efCard">
+      <h2 data-i18n="ef.title">E|Forsyning-login</h2>
+      <div class="hint" data-i18n="ef.intro">
+        Dit værk bruger forbrugernummer og webpinkode, ikke MitID. Begge står på regningen. Når de er gemt, henter appen selv data to gange i døgnet.
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div><label for="efUser" data-i18n="ef.user">Forbrugernummer</label><input id="efUser" type="text" autocomplete="off" spellcheck="false" /></div>
+        <div><label for="efPin" data-i18n="ef.pin">Webpinkode</label><input id="efPin" type="password" autocomplete="new-password" /></div>
+      </div>
+      <div id="efInstallationBox" class="hidden" style="margin-top:12px">
+        <label for="efInstallation" data-i18n="ef.installation">Installation</label>
+        <select id="efInstallation"></select>
+      </div>
+      <div class="hint" style="margin-top:8px" data-i18n="ef.stored">
+        Forbrugernummer og webpinkode gemmes i appens indstillinger på din Homey og sendes kun til E|Forsyning. De slettes, når du vælger et andet værk, trykker Slet login eller afinstallerer appen.
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnEfSync" class="btn primary" type="button" data-i18n="ef.sync">Gem og hent data</button>
+        <button id="btnEfClear" class="btn ghost" type="button" data-i18n="ef.clear">Slet login</button>
+      </div>
+      <div id="efMsg" class="msg"></div>
+    </div>
+
+    <div class="card" id="mitidCard">
       <h2 data-i18n="login.title">MitID-login</h2>
       <div class="hint" data-i18n="login.intro">
         KMD udsteder kun et token ved et rigtigt login, så hver sync kræver en godkendelse i MitID-appen.
@@ -216,11 +240,11 @@
         <div><label for="staleDays" data-i18n="price.staleDays">Påmindelse efter (dage uden sync)</label><input id="staleDays" type="number" step="1" min="1" max="60" /></div>
         <div><label for="monthCostThreshold" data-i18n="price.costThreshold">Varsel når månedspris over (kr., 0 = fra)</label><input id="monthCostThreshold" type="number" step="10" min="0" /></div>
       </div>
-      <div class="switch" style="margin-top:12px">
+      <div class="switch mitid-only" style="margin-top:12px">
         <input id="notifyOtp" type="checkbox" />
         <label for="notifyOtp" style="margin:0;color:var(--fg)" data-i18n="price.notify">Vis MitID-koden i Homeys notifikationsliste</label>
       </div>
-      <div class="hint" style="margin-top:6px" data-i18n="price.pushHint">Vil du have push på mobilen, så lav et flow: Når MitID-koden er klar, så send push-notifikation (Homeys eget kort) med koden.</div>
+      <div class="hint mitid-only" style="margin-top:6px" data-i18n="price.pushHint">Vil du have push på mobilen, så lav et flow: Når MitID-koden er klar, så send push-notifikation (Homeys eget kort) med koden.</div>
       <div class="row" style="margin-top:12px">
         <button id="btnSavePrices" class="btn primary" type="button" data-i18n="price.save">Gem</button>
       </div>
@@ -248,7 +272,7 @@
       <div id="histMsg" class="msg"></div>
     </div>
 
-    <div class="card">
+    <div class="card mitid-only">
       <details>
         <summary data-i18n="session.advanced">Avanceret: gem en browser-session i stedet for MitID</summary>
         <div class="hint" style="margin-top:10px" data-i18n="session.hint">
@@ -268,7 +292,7 @@
       const I18N = {
         da: {
           'title': 'Fjernvarme DK',
-          'subtitle': 'KMD Min Forsyning 2 · dansk fjernvarme',
+          'subtitle': 'KMD Min Forsyning 2 og E|Forsyning · dansk fjernvarme',
           'status.title': 'Status',
           'status.state': 'Tilstand',
           'status.message': 'Besked',
@@ -279,6 +303,19 @@
           'state.auth_required': 'Login nødvendig',
           'state.awaiting_mitid': 'Venter på MitID',
           'state.idle': 'Klar',
+          'ef.title': 'E|Forsyning-login',
+          'ef.intro': 'Dit værk bruger forbrugernummer og webpinkode, ikke MitID. Begge står på regningen. Når de er gemt, henter appen selv data to gange i døgnet.',
+          'ef.user': 'Forbrugernummer',
+          'ef.pin': 'Webpinkode',
+          'ef.installation': 'Installation',
+          'ef.choose': 'Vælg installation',
+          'ef.stored': 'Forbrugernummer og webpinkode gemmes i appens indstillinger på din Homey og sendes kun til E|Forsyning. De slettes, når du vælger et andet værk, trykker Slet login eller afinstallerer appen.',
+          'ef.sync': 'Gem og hent data',
+          'ef.clear': 'Slet login',
+          'ef.saved': 'Gemt',
+          'ef.savedEnding': 'Gemt (slutter på {ending})',
+          'ef.fetching': 'Henter data…',
+          'ef.cleared': 'Login slettet',
           'login.title': 'MitID-login',
           'login.intro': 'KMD udsteder kun et token ved et rigtigt login, så hver sync kræver en godkendelse i MitID-appen. Tryk start, godkend i appen, og data hentes automatisk.',
           'login.userId': 'MitID Bruger-ID',
@@ -301,7 +338,7 @@
           'data.yourPrice': 'Din pris',
           'data.volume': 'm³-bidrag oven i',
           'data.volumeValue': '{value} øre/kWh ({price} kr. pr. m³, seneste døgn)',
-          'data.since': 'KMD har data fra {month}, tidligere måneder er tomme.',
+          'data.since': 'Der er data fra {month}, tidligere måneder er tomme.',
           'annual.title': 'Årsudgift',
           'annual.fixed': 'Fast bidrag pr. år',
           'annual.ytd': 'Forbrug år til dato',
@@ -341,6 +378,7 @@
           'price.tariff': 'Takst {year}: {price} \u00f8re/kWh',
           'price.band': 'neutralt retur {min}-{max} °C',
           'price.feeOver': 'gebyr over {max} °C',
+          'price.followsFlow': 'forventet retur afhænger af fremløbet',
           'price.noTariff': 'Ingen gyldig takst for perioden',
           'price.noTariffHint': 'Appen har ingen takst for værket, der gælder i dag. Indtast varmeprisen selv for at få priser, og m³-prisen, hvis værket har en.',
           'history.title': 'Forbrugshistorik',
@@ -350,7 +388,7 @@
           'history.force': 'Hent hele historikken igen',
           'history.starting': 'Starter MitID…',
           'history.forceStarted': 'Åbn MitID-appen og godkend, så hentes hele historikken.',
-          'history.empty': 'Ingen historik endnu. Kør en sync, så hentes den fra KMD.',
+          'history.empty': 'Ingen historik endnu. Kør en sync, så hentes den.',
           'history.days': '{n} dage',
           'history.avg': 'gns.',
           'history.cost': 'ca. {value} kr.',
@@ -368,7 +406,7 @@
         },
         en: {
           'title': 'Fjernvarme DK',
-          'subtitle': 'KMD Min Forsyning 2 · Danish district heating',
+          'subtitle': 'KMD Min Forsyning 2 and E|Forsyning · Danish district heating',
           'status.title': 'Status',
           'status.state': 'State',
           'status.message': 'Message',
@@ -379,6 +417,19 @@
           'state.auth_required': 'Login required',
           'state.awaiting_mitid': 'Waiting for MitID',
           'state.idle': 'Ready',
+          'ef.title': 'E|Forsyning login',
+          'ef.intro': 'Your utility uses a customer number and web PIN, not MitID. Both are on the bill. Once they are saved, the app fetches data by itself twice a day.',
+          'ef.user': 'Customer number',
+          'ef.pin': 'Web PIN',
+          'ef.installation': 'Installation',
+          'ef.choose': 'Choose installation',
+          'ef.stored': 'The customer number and web PIN are stored in the app settings on your Homey and are only sent to E|Forsyning. They are deleted when you choose another utility, press Delete login or uninstall the app.',
+          'ef.sync': 'Save and fetch data',
+          'ef.clear': 'Delete login',
+          'ef.saved': 'Saved',
+          'ef.savedEnding': 'Saved (ends in {ending})',
+          'ef.fetching': 'Fetching data…',
+          'ef.cleared': 'Login deleted',
           'login.title': 'MitID login',
           'login.intro': 'KMD only issues a token after a real login, so every sync needs an approval in the MitID app. Press start, approve in the app, and the data is fetched automatically.',
           'login.userId': 'MitID user ID',
@@ -401,7 +452,7 @@
           'data.yourPrice': 'Your price',
           'data.volume': 'Volume charge on top',
           'data.volumeValue': '{value} oere/kWh ({price} DKK per m³, latest day)',
-          'data.since': 'KMD has data from {month}; earlier months are empty.',
+          'data.since': 'There is data from {month}; earlier months are empty.',
           'annual.title': 'Yearly cost',
           'annual.fixed': 'Fixed fee per year',
           'annual.ytd': 'Consumption, year to date',
@@ -441,6 +492,7 @@
           'price.tariff': 'Tariff {year}: {price} oere/kWh',
           'price.band': 'neutral return {min}-{max} °C',
           'price.feeOver': 'fee above {max} °C',
+          'price.followsFlow': 'expected return depends on the flow temperature',
           'price.noTariff': 'No valid tariff for the period',
           'price.noTariffHint': 'The app has no tariff for this utility that applies today. Enter the heat price yourself to get prices, and the m³ price if the utility has one.',
           'history.title': 'Consumption history',
@@ -450,7 +502,7 @@
           'history.force': 'Fetch the full history again',
           'history.starting': 'Starting MitID…',
           'history.forceStarted': 'Open the MitID app and approve, then the full history is fetched.',
-          'history.empty': 'No history yet. Run a sync and it is fetched from KMD.',
+          'history.empty': 'No history yet. Run a sync and it is fetched.',
           'history.days': '{n} days',
           'history.avg': 'avg.',
           'history.cost': 'approx. {value} DKK',
@@ -601,7 +653,7 @@
           if (!sel) return;
           const u = utilityList.find((x) => x.id === sel.value);
           if (!u) { $('utilityHint').textContent = ''; return; }
-          const kind = u.loginType === 'plugin' ? 'KMD plugin-client' : 'Min Forsyning 2';
+          const kind = u.backend === 'eforsyning' ? 'E|Forsyning' : u.loginType === 'plugin' ? 'KMD plugin-client' : 'Min Forsyning 2';
           $('utilityHint').textContent = u.portalUrl + ' · ' + kind + (u.utilityCode ? ' · ' + u.utilityCode : '');
           const hint = (value, decimals) => (value ? fmtNum(value, decimals) : '');
           $('price').placeholder = hint(u.priceDkkPerKwh * 100, 1);
@@ -614,11 +666,35 @@
           else parts.push(t('price.noTariffHint'));
           if (u.priceDkkPerM3) parts.push(t('price.tariffM3', { price: fmtNum(u.priceDkkPerM3, 2) }));
           if (!u.bonusTemp && u.penaltyTemp) parts.push(t('price.feeOver', { max: u.penaltyTemp }));
+          else if (u.bonusTemp && u.bonusTemp === u.penaltyTemp && u.followsFlow) parts.push(t('price.followsFlow'));
           else if (u.bonusTemp && u.penaltyTemp) parts.push(t('price.band', { min: u.bonusTemp, max: u.penaltyTemp }));
           $('tariffHint').textContent = parts.join(' · ');
         }
 
+        /** Show the login that the saved utility uses. */
+        function renderLogin() {
+          const ef = state.eforsyning || {};
+          $('efCard').classList.toggle('hidden', !ef.active);
+          $('mitidCard').classList.toggle('hidden', Boolean(ef.active));
+          for (const el of document.querySelectorAll('.mitid-only')) el.classList.toggle('hidden', Boolean(ef.active));
+          $('efUser').placeholder = !ef.saved ? '' : ef.userEnding ? t('ef.savedEnding', { ending: ef.userEnding }) : t('ef.saved');
+          $('efPin').placeholder = ef.saved ? t('ef.saved') : '';
+          $('btnEfClear').classList.toggle('hidden', !ef.saved);
+          const list = ef.installations || [];
+          $('efInstallationBox').classList.toggle('hidden', list.length < 2);
+          const sel = $('efInstallation');
+          sel.textContent = '';
+          for (const item of [{ key: '', label: t('ef.choose') }, ...list]) {
+            const opt = document.createElement('option');
+            opt.value = item.key;
+            opt.textContent = item.label;
+            sel.appendChild(opt);
+          }
+          sel.value = ef.installation || '';
+        }
+
         function render() {
+          renderLogin();
           const c = state.config || {};
           if (!utilityList.length) loadUtilities();
           $('plant').value = c.plant || '';
@@ -737,17 +813,19 @@
               $('stateMessage').textContent = st.message || '';
               $('lastSync').textContent = fmtDate(state.lastSyncAt);
 
+              const msg = $((state.eforsyning || {}).active ? 'efMsg' : 'loginMsg');
               if (!login.active && st.state === 'ok') {
                 stopPolling();
                 hideChallenge();
-                showMessage($('loginMsg'), t('login.done'), 'ok');
+                showMessage(msg, t('login.done'), 'ok');
                 render();
               } else if (!login.active && st.state === 'error') {
                 stopPolling();
                 hideChallenge();
-                showMessage($('loginMsg'), t('login.error') + (st.message || '?'), 'error');
+                showMessage(msg, t('login.error') + (st.message || '?'), 'error');
+                renderLogin();
               } else {
-                showMessage($('loginMsg'), st.message || t('login.waiting'));
+                showMessage(msg, st.message || t('login.waiting'));
               }
             } catch (err) {
               showMessage($('loginMsg'), err.message || String(err), 'error');
@@ -778,6 +856,29 @@
           setChallenge('wait');
           showMessage($('loginMsg'), t('login.openApp'));
           startPolling();
+          await load();
+        });
+
+        async function syncEforsyning(body) {
+          const el = $('efMsg');
+          showMessage(el, t('ef.fetching'));
+          const res = await post('/eforsyningSync', body);
+          if (!res.ok) { showMessage(el, t('login.error') + res.error, 'error'); return; }
+          $('efUser').value = '';
+          $('efPin').value = '';
+          startPolling();
+          await load();
+        }
+
+        $('btnEfSync').addEventListener('click', () => {
+          const body = { user: $('efUser').value, pin: $('efPin').value };
+          if (((state.eforsyning || {}).installations || []).length > 1) body.installation = $('efInstallation').value;
+          return syncEforsyning(body);
+        });
+
+        $('btnEfClear').addEventListener('click', async () => {
+          await post('/eforsyningClear');
+          showMessage($('efMsg'), t('ef.cleared'), 'ok');
           await load();
         });
 
@@ -951,6 +1052,12 @@
         if (histDefault) histDefault.classList.add('primary');
 
         $('btnForceFull').addEventListener('click', async () => {
+          // E|Forsyning reads everything on every sync.
+          if ((state.eforsyning || {}).active) {
+            $('efCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            await syncEforsyning({});
+            return;
+          }
           showMessage($('histMsg'), t('login.starting'));
           const res = await post('/loginStart', { full: true });
           if (!res.ok) { showMessage($('histMsg'), t('login.error') + res.error, 'error'); return; }

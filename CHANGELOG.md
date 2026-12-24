@@ -1,5 +1,18 @@
 # Changelog
 
+## Not released
+
+- New: Fjernvarme Horsens, the first utility on E|Forsyning. You log in with your
+  customer number and web PIN instead of MitID, and the app then syncs by itself
+  twice a day. The number and PIN are stored in the app settings on your Homey; see
+  PRIVACY.md.
+- E|Forsyning's accounting year (1 July to 30 June in Horsens) is read together with the
+  previous one, so the figures per month and year still follow the calendar.
+- The expected return temperature at E|Forsyning utilities is the utility's own figure
+  for each day.
+- When you change utility, the old utility's history is no longer mixed with the new one.
+- Not included yet: the Horsens cooling incentive, which is a percentage of the price.
+
 ## 1.2.0 (not released)
 
 - The price per m³ of circulating heating water is now part of the costs at the

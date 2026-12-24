@@ -5,12 +5,17 @@ Danish district heating in Homey: consumption, temperature, price and cooling
 bonus.
 
 Fjernvarme DK reads your own figures from the district heating utility's
-self-service portal (KMD Min Forsyning 2) and turns them into Homey sensors,
+self-service portal (KMD Min Forsyning 2 or E|Forsyning) and turns them into Homey sensors,
 charts and flows.
 
 You log in with MitID inside the app. The app shows the four-digit code to enter
 in the MitID app and then fetches the data. There is no server, no account and no
-telemetry: everything runs on your own Homey and the login goes straight to KMD.
+telemetry: everything runs on your own Homey and the login goes straight to
+the utility's self-service.
+
+Fjernvarme Horsens uses E|Forsyning: there you log in with your customer number
+and web PIN instead of MitID, and the app fetches data by itself twice a day.
+The PIN is stored on your Homey and only sent to E|Forsyning.
 
 Sensors
 -------
@@ -20,7 +25,7 @@ month, and the cooling bonus or fee in oere per kWh.
 
 Consumption history
 -------------------
-The first sync fetches everything KMD has, later syncs only the new days. It is
+The first sync fetches everything there is, later syncs only the new days. It is
 drawn as daily bars with an average line, the cost for the period and per-day
 details.
 
@@ -47,7 +52,7 @@ Good to know
 ------------
 - The app includes 17 preconfigured Danish utilities; others can be entered
   manually.
-- MitID needs one approval per sync. The code is shown in the settings and a flow
+- MitID (the KMD utilities) needs one approval per sync. The code is shown in the settings and a flow
   can send it as a push notification.
 - Widgets require Homey Pro with firmware 12.3 or newer.
 

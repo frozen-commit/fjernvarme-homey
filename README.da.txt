@@ -4,11 +4,16 @@ Fjernvarme DK til Homey
 Dansk fjernvarme i Homey: forbrug, temperatur, pris og afkølingsbonus.
 
 Fjernvarme DK henter dine egne tal fra fjernvarmeværkets selvbetjening
-(KMD Min Forsyning 2) og gør dem til sensorer, grafer og flows i Homey.
+(KMD Min Forsyning 2 eller E|Forsyning) og gør dem til sensorer, grafer og flows i Homey.
 
 Du logger ind med MitID inde i appen. Appen viser den firecifrede kode, du skal
 taste i MitID-appen, og henter derefter data. Der er ingen server, ingen konto og
-ingen telemetri: alt kører på din egen Homey, og login foregår direkte mod KMD.
+ingen telemetri: alt kører på din egen Homey, og login foregår direkte
+mod værkets selvbetjening.
+
+Fjernvarme Horsens bruger E|Forsyning: her logger du ind med forbrugernummer og
+webpinkode i stedet for MitID, og appen henter selv data to gange i døgnet.
+Koden gemmes på din Homey og sendes kun til E|Forsyning.
 
 Sensorer
 --------
@@ -18,7 +23,7 @@ afkølingsbonus eller -gebyr i øre pr. kWh.
 
 Forbrugshistorik
 ----------------
-Første sync henter hele historikken fra KMD, senere syncs kun de nye dage.
+Første sync henter hele historikken, senere syncs kun de nye dage.
 Historikken vises som søjler pr. dag med gennemsnitslinje, pris for perioden og
 detaljer pr. dag.
 
@@ -45,7 +50,7 @@ Godt at vide
 ------------
 - Appen indeholder 17 forudindstillede danske fjernvarmeværker. Ukendte værker kan
   indtastes manuelt.
-- MitID kræver en godkendelse pr. sync. Koden vises i indstillingerne, og et flow
+- MitID (KMD-værkerne) kræver en godkendelse pr. sync. Koden vises i indstillingerne, og et flow
   kan sende den som push.
 - Widgets kræver Homey Pro med firmware 12.3 eller nyere.
 

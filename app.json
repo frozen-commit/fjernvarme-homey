@@ -8,8 +8,8 @@
     "da": "Fjernvarme DK"
   },
   "description": {
-    "en": "District heating from Danish utilities (KMD Min Forsyning 2)",
-    "da": "Fjernvarme fra danske forsyningsselskaber (KMD Min Forsyning 2)"
+    "en": "District heating from Danish utilities (KMD Min Forsyning 2 and E|Forsyning)",
+    "da": "Fjernvarme fra danske forsyningsselskaber (KMD Min Forsyning 2 og E|Forsyning)"
   },
   "category": "energy",
   "brandColor": "#0F766E",
@@ -48,6 +48,14 @@
     "loginComplete": {
       "method": "POST",
       "path": "/loginComplete"
+    },
+    "eforsyningSync": {
+      "method": "POST",
+      "path": "/eforsyningSync"
+    },
+    "eforsyningClear": {
+      "method": "POST",
+      "path": "/eforsyningClear"
     },
     "loginCancel": {
       "method": "POST",
