@@ -14,8 +14,8 @@
 - A cooling incentive in percent of the heat price is now calculated, with its maximum
   where the tariff has one. Besides Horsens (1 % per °C, at most 35 %) it adds the
   missing bonus or fee at Frederikshavn, Bornholm (BEOF) and Albertslund, and the
-  missing fee at Brønderslev and Halsnæs. It changes "Your price", the history and the
-  yearly cost there. The monthly cost and its flow cards are without bonus and fee, as before.
+  missing fee at Brønderslev and Halsnæs. It changes "Your price", the history and
+  the cost per day, month and year there.
 
 ## 1.2.0 (not released)
 
@@ -26,6 +26,16 @@
 - Because the monthly cost includes the m³ charge, the "Monthly cost crossed the
   limit" and "Monthly cost is above" flow cards can start earlier in the month for
   these utilities. That is intended. Raise the limit if you want the old timing.
+- Fixed: the cost of the latest day and of the month left out the cooling bonus or fee,
+  which the history and the yearly cost include. All of them now use the same cost per
+  day: energy with bonus or fee, plus any m³ charge.
+- The two monthly cost flow cards use that amount too, so the limit can be reached
+  earlier with a fee and later with a bonus.
+- In Insights the cost per day and month changes level from the first sync after the
+  update. Earlier points are not corrected.
+- The bonus or fee per day is an estimate at some utilities. Horsens, for example,
+  settles it on the average for the whole year, and Brønderslev only has a fee, so warm
+  days can add a fee in the app that the yearly statement does not have.
 - "Your price" is still the energy price with bonus or fee. The m³ charge has its own
   line in øre/kWh, from the latest day, and its own sensor on the device.
 - New field for the price per m³ in the settings, for utilities and price areas
