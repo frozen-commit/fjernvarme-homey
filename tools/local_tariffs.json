@@ -30,6 +30,21 @@
     }
   ],
   "extra_tariffs": {
+    "fjernvarme-horsens": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.705,
+        "motivation_pct_per_k": 1.0,
+        "motivation_max_pct": 35.0,
+        "bonus_temp": 37.0,
+        "penalty_temp": 37.0,
+        "expected_return_by_forward_temp": [[50, 40], [51, 40], [52, 39], [54, 39], [55, 38], [58, 38], [59, 37], [61, 37], [62, 36], [65, 36], [66, 35], [68, 35], [69, 34], [72, 34], [73, 33], [75, 33]],
+        "fixed_fee_dkk_per_year": 837.5,
+        "fixed_fee_dkk_per_m2_year": 31.5,
+        "source_note": "Takstblad 2027 (Fjernvarme Horsens), pr. 01.01.2027, inkl. moms: forbrugsbidrag 564,00 ekskl. / 705,00 kr./MWh (0,705 kr./kWh), effektbidrag 25,20 ekskl. / 31,50 kr./m²/år (<= 400 m² BBR), abonnementsbidrag 670,00 ekskl. / 837,50 kr./år, motivationstarif 1 %/°C (maks. ±35 %) ift. fremløbsafhængig forventet returtemperatur. Kilde: fjernvarmehorsens.dk/priser-oekonomi/takstblad"
+      }
+    ],
     "lolland-forsyning": [
       {
         "year": 2027,

@@ -1,5 +1,22 @@
 # Changelog
 
+## Not released
+
+- New: Fjernvarme Horsens, the first utility on E|Forsyning. You log in with your
+  customer number and web PIN instead of MitID, and the app then syncs by itself
+  twice a day. The number and PIN are stored in the app settings on your Homey; see
+  PRIVACY.md.
+- E|Forsyning's accounting year (1 July to 30 June in Horsens) is read together with the
+  previous one, so the figures per month and year still follow the calendar.
+- The expected return temperature at E|Forsyning utilities is the utility's own figure
+  for each day.
+- When you change utility, the old utility's history is no longer mixed with the new one.
+- A cooling incentive in percent of the heat price is now calculated, with its maximum
+  where the tariff has one. Besides Horsens (1 % per °C, at most 35 %) it adds the
+  missing bonus or fee at Frederikshavn, Bornholm (BEOF) and Albertslund, and the
+  missing fee at Brønderslev and Halsnæs. It changes "Your price", the history and the
+  yearly cost there. The monthly cost and its flow cards are without bonus and fee, as before.
+
 ## 1.2.0 (not released)
 
 - The price per m³ of circulating heating water is now part of the costs at the

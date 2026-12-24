@@ -8,7 +8,7 @@
   </head>
   <body class="homey-widget homey-widget-small">
     <div id="empty" class="empty homey-text-small-light" hidden>
-      Ingen data endnu. Kør en MitID-sync i appen, så hentes tallene fra KMD.
+      Ingen data endnu. Kør en sync i appen, så hentes tallene.
     </div>
     <div class="grid" id="grid">
       <div class="cell">
@@ -122,7 +122,7 @@
         return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : '–';
       }
 
-      const EMPTY_TEXT = 'Ingen data endnu. Kør en MitID-sync i appen, så hentes tallene fra KMD.';
+      const EMPTY_TEXT = 'Ingen data endnu. Kør en sync i appen, så hentes tallene.';
 
       function showEmpty(empty, text) {
         const box = document.getElementById('empty');

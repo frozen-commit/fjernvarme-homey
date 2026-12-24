@@ -27,9 +27,9 @@ module.exports = {
           date: point.date,
           ret: Number(point.ret),
           fwd: Number.isFinite(Number(point.fwd)) ? Number(point.fwd) : null,
-          expected: expectedReturn(rate, point.fwd),
+          expected: expectedReturn(rate, point.fwd, point.exp),
           // degrees with a bonus (+) or a fee (-); 0 inside the neutral band
-          degrees: degreesOutside(rate, point.ret, point.fwd),
+          degrees: degreesOutside(rate, point.ret, point.fwd, point.exp),
           kwh: Number(point.kwh) || 0,
         };
       });

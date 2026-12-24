@@ -62,11 +62,15 @@ LOGIN_OVERRIDES = {
 # exists (upstream: webtools).
 OTHER_BACKENDS = {"frederiksberg-forsyning"}
 
+# E|Forsyning utilities we have seen real data from. Others are added here one at a
+# time, because units and fields can differ between utilities.
+EFORSYNING = {"fjernvarme-horsens"}
+
 HEADER = """'use strict';
 
 /**
- * Danske fjernvarmeværker på KMD Min Forsyning 2 / Easy Energy, med
- * forudberegnede login-parametre og offentliggjorte takster.
+ * Danske fjernvarmeværker på KMD Min Forsyning 2 / Easy Energy og E|Forsyning,
+ * med forudberegnede login-parametre og offentliggjorte takster.
  *
  * Genereret af tools/gen_utilities.py. Redigér ikke filen i hånden.
  *
@@ -75,8 +79,9 @@ HEADER = """'use strict';
  *  - login: discovery mod værkernes portaler
  *
  * `login: null` betyder at login-parametrene ikke er kendt; appen prøver
- * discovery igen ved login. `tariffs: []` betyder at værket ikke har en
- * offentlig takst.
+ * discovery igen ved login. `eforsyning` findes kun på værker, der bruger
+ * E|Forsyning (forbrugernummer og webpinkode i stedet for MitID).
+ * `tariffs: []` betyder at værket ikke har en offentlig takst.
  */
 """
 
@@ -115,17 +120,31 @@ def periods(tariffs):
     return out
 
 
+def percent_incentive(t):
+    """(% per °C, max %). Only one rate for bonus and fee is supported, so a tariff
+    with two different ones gets none, instead of a wrong one."""
+    pct = t.get("motivation_pct_per_k")
+    others = [t.get("motivation_bonus_pct_per_k"), t.get("motivation_penalty_pct_per_k")]
+    if not pct or any(o is not None and o != pct for o in others):
+        return None, None
+    return pct, t.get("motivation_max_pct")
+
+
 def tariff_block(valid_from, valid_to, t, curve):
     bonus = t.get("bonus_temp")
+    pct, max_pct = percent_incentive(t)
     return {
         "validFrom": valid_from,
         "validTo": valid_to,
         "priceDkkPerKwh": t.get("price_dkk_per_kwh"),
         "priceDkkPerM3": t.get("price_dkk_per_m3"),
         "motivationDkkPerKwhPerK": t.get("motivation_dkk_per_kwh_per_k"),
+        # Only on the tariffs that have them, like the percentage in upstream.
+        **({"motivationPctPerK": pct} if pct else {}),
+        **({"motivationMaxPct": max_pct} if max_pct else {}),
         "bonusTemp": bonus if bonus else None,  # 0 and null both mean: no bonus
         "penaltyTemp": t.get("penalty_temp"),
-        "neutralCurve": curve or t.get("expected_return_by_forward_temp") or None,
+        "neutralCurve": t.get("expected_return_by_forward_temp") or curve or None,
         "fixedFeeDkkPerYear": t.get("fixed_fee_dkk_per_year"),
         "fixedFeeDkkPerM2Year": t.get("fixed_fee_dkk_per_m2_year"),
         "sourceNote": (t.get("source_note") or "")[:400] or None,
@@ -158,7 +177,7 @@ def main():
     extra_tariffs = local.get("extra_tariffs") or {}
     rows, notes = [], []
 
-    def add(uid, name, city, portal, status, login, tariffs, row_status=None):
+    def add(uid, name, city, portal, status, login, tariffs, row_status=None, eforsyning=None):
         old = ours.get(uid)
         block = [tariff_block(a, b, t, old_curve(old)) for a, b, t in periods(tariffs)]
         rows.append({
@@ -166,9 +185,10 @@ def main():
             "name": name,
             "city": city,
             "portalUrl": portal,
-            "status": row_status or ("confirmed" if login and status == "confirmed" else "pending_test"),
-            "confirmed": bool(login and status == "confirmed"),
+            "status": row_status or ("confirmed" if (login or eforsyning) and status == "confirmed" else "pending_test"),
+            "confirmed": bool((login or eforsyning) and status == "confirmed"),
             "login": login,
+            **({"eforsyning": eforsyning} if eforsyning else {}),
             "tariffs": block,
         })
 
@@ -186,6 +206,16 @@ def main():
         if extra_tariffs.get(u["id"]):
             notes.append(f'{u["id"]}: {len(extra_tariffs[u["id"]])} tariff(s) added from tools/local_tariffs.json')
         add(u["id"], u["name"], u["city"], u["portal_url"], u.get("status"), login, tariffs)
+
+    for u in upstream["utilities"]:
+        if u["id"] not in EFORSYNING:
+            continue
+        extra = list(extra_tariffs.get(u["id"]) or [])
+        if extra:
+            notes.append(f'{u["id"]}: {len(extra)} tariff(s) added from tools/local_tariffs.json')
+        add(u["id"], u["name"], u["city"], u["portal_url"], u.get("status"), None,
+            list(u.get("tariffs") or []) + extra,
+            eforsyning={"supplierId": u["eforsyning_supplier_id"]})
 
     for e in local.get("extra_utilities") or []:
         base = ours.get(e["loginFrom"]) or {}

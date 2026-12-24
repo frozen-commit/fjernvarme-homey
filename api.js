@@ -2,7 +2,7 @@
 
 const { CookieJar } = require('./lib/http');
 const { AuthRequiredError } = require('./lib/auth');
-const { danishDate, pricedHistory, tariffFor, toNumber } = require('./lib/tariffs');
+const { danishDate, pricedHistory, rateFor, tariffFor, toNumber } = require('./lib/tariffs');
 
 const IDENTITY_HOST = 'easy-energy-identity.kmd.dk';
 const PORTAL_HOST = 'minforsyning-2.kmd.dk';
@@ -60,8 +60,13 @@ module.exports = {
           tariffYear: tariff.validFrom ? tariff.validFrom.slice(0, 4) : null,
           bonusTemp: toNumber(tariff.bonusTemp),
           penaltyTemp: toNumber(tariff.penaltyTemp),
-          motivationDkkPerKwhPerK: toNumber(tariff.motivationDkkPerKwhPerK),
-          supported: !!u.login,
+          followsFlow: Array.isArray(tariff.neutralCurve),
+          // in DKK also when the tariff has it in percent of the price
+          motivationDkkPerKwhPerK: rateFor({ utilityId: u.id }, today).perK,
+          motivationPctPerK: toNumber(tariff.motivationPctPerK),
+          motivationMaxPct: toNumber(tariff.motivationMaxPct),
+          backend: u.eforsyning ? 'eforsyning' : 'kmd',
+          supported: Boolean(u.login || u.eforsyning),
         };
       }),
     };
@@ -78,6 +83,7 @@ module.exports = {
       historyFetchedAt: homey.settings.get('historyFetchedAt') || null,
       session: { present: !jar.isEmpty(), hosts: summariseCookies(jar) },
       login: app.loginState,
+      eforsyning: app.eforsyningState,
       snapshot: app.snapshot && {
         ...app.snapshot,
         history: pricedHistory(app.snapshot.history, app.config),
@@ -134,6 +140,24 @@ module.exports = {
     } catch (err) {
       return { ok: false, error: err.message };
     }
+  },
+
+  /** POST /eforsyningSync - save what was typed and start a sync; the view follows it in /state */
+  async eforsyningSync({ homey, body }) {
+    try {
+      const { user, pin, installation } = body || {};
+      if (user || pin || installation != null) homey.app.saveEforsyning({ user, pin, installation });
+      await homey.app.beginSync({ reason: 'settings' });
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  },
+
+  /** POST /eforsyningClear - delete the customer number and web PIN */
+  async eforsyningClear({ homey }) {
+    homey.app.clearEforsyning();
+    return { ok: true };
   },
 
   /** POST /loginCancel */

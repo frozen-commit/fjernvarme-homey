@@ -6,6 +6,9 @@ const { CookieJar } = require('./lib/http');
 const { AuthRequiredError } = require('./lib/auth');
 const { MitidLoginSession } = require('./lib/nemlogin');
 const { runSync } = require('./lib/sync');
+const { EforsyningLoginError } = require('./lib/eforsyning');
+const { runEforsyningSync } = require('./lib/eforsyning-sync');
+const { byId } = require('./lib/utilities');
 const { historyWindow } = require('./lib/history');
 const { toNumber } = require('./lib/tariffs');
 const { framesToDataUris } = require('./lib/qr');
@@ -32,6 +35,14 @@ const POLL_INTERVAL_MS = 2000;
 const POLL_TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_POLL_ERRORS = 3; // failed polls in a row before the login is given up
 
+// E|Forsyning needs no approval, so the app syncs by itself.
+const AUTO_CHECK_MS = 30 * 60 * 1000;
+const AUTO_FIRST_CHECK_MS = 2 * 60 * 1000;
+const AUTO_INTERVAL_MS = 12 * 60 * 60 * 1000;
+const AUTO_RETRY_MS = 60 * 60 * 1000; // doubled for every failure in a row, up to AUTO_INTERVAL_MS
+const AUTO_REFUSED_MS = 24 * 60 * 60 * 1000;
+const MAX_REFUSED = 3; // refused logins in a row before the app stops by itself
+
 module.exports = class FjernvarmeApp extends Homey.App {
   async onInit() {
     this._migrateSettings();
@@ -46,6 +57,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
       this.homey.settings.set('status', this.status);
     }
     this._syncing = false;
+    this._resetAuto();
     this._login = null;
     this._starting = null;
     this._loginRun = 0;
@@ -56,6 +68,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
 
     this._registerFlowCards();
     this._startStaleCheck();
+    this._startAutoSync();
     this.log('Fjernvarme initialised', JSON.stringify({ plant: this.config.plant, utility: this.config.utility }));
   }
 
@@ -83,6 +96,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
 
   async onUninit() {
     this._stopStaleCheck();
+    this._stopAutoSync();
     this._clearLogin();
   }
 
@@ -161,6 +175,11 @@ module.exports = class FjernvarmeApp extends Homey.App {
   }
 
   async setConfig(patch) {
+    if (patch && patch.utilityId != null && patch.utilityId !== this.config.utilityId) {
+      // A web PIN belongs to one utility and must never be sent to another one.
+      this.clearEforsyning();
+      if (this._login || this._starting) this.cancelLogin();
+    }
     this.config = { ...this.config, ...(patch || {}) };
     this.homey.settings.set('config', this.config);
     return this.config;
@@ -188,7 +207,6 @@ module.exports = class FjernvarmeApp extends Homey.App {
    * lib/utilities.js first, otherwise live discovery on the utility portal.
    */
   async _resolveLogin() {
-    const { byId } = require('./lib/utilities');
     const util = byId(this.config.utilityId);
     if (util && util.login) return util.login;
     const portal = (util && util.portalUrl) || this.config.portalUrl;
@@ -215,6 +233,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
    * "M2 verification failed".
    */
   async startLogin(options = {}) {
+    if (this.usesEforsyning) throw new Error('Værket bruger E|Forsyning med webpinkode, ikke MitID');
     if (!this.config.mitidUserId) throw new Error('MitID Bruger-ID mangler i indstillingerne');
     if (this._syncing) throw new Error('En synkronisering kører allerede');
     // A "force everything" sync re-reads the whole history instead of only the
@@ -361,12 +380,31 @@ module.exports = class FjernvarmeApp extends Homey.App {
       .catch((err) => this.error('notification fejlede', err));
   }
 
-  _historyWindow() {
+  /**
+   * Which account the figures belong to. Kept in its own setting, because it can
+   * hold the customer number and the snapshot is sent to the settings view.
+   */
+  _origin(credentials = null) {
+    const { utilityId, plant, utility } = this.config;
+    if (credentials) return ['eforsyning', utilityId, credentials.user, credentials.installation || ''].join('|');
+    return ['kmd', utilityId || `${plant}/${utility}`].join('|');
+  }
+
+  /** The stored history, or nothing when it belongs to another account. */
+  _storedHistory(origin) {
+    const stored = this.homey.settings.get('snapshotOrigin');
+    // Snapshots from earlier versions have no origin and always came from KMD.
+    const same = stored ? stored === origin : origin.startsWith('kmd|');
+    return (same && this.snapshot && this.snapshot.history) || [];
+  }
+
+  _historyWindow(origin) {
+    const history = this._storedHistory(origin);
     return historyWindow({
       lastFetchedAt: this.homey.settings.get('historyFetchedAt') || null,
-      dataSince: this.snapshot && this.snapshot.dataSince,
-      history: this.snapshot && this.snapshot.history,
-      full: Boolean(this._forceFull),
+      dataSince: history.length ? this.snapshot.dataSince : null,
+      history,
+      full: Boolean(this._forceFull) || !history.length,
     });
   }
 
@@ -381,16 +419,17 @@ module.exports = class FjernvarmeApp extends Homey.App {
     try {
       const { accessToken, jar } = await session.complete();
       this._clearLogin();
+      const origin = this._origin();
       const snapshot = await runSync({
         token: accessToken,
         jar,
         config: this.config,
         login: this._lastLogin || null,
-        history: (this.snapshot && this.snapshot.history) || [],
-        historyFrom: this._historyWindow(),
+        history: this._storedHistory(origin),
+        historyFrom: this._historyWindow(origin),
         log: (...args) => this.log(...args),
       });
-      await this._store(snapshot, 'MitID');
+      await this._store(snapshot, 'MitID', origin);
       return snapshot;
     } catch (err) {
       await this._failLogin(err);
@@ -408,8 +447,141 @@ module.exports = class FjernvarmeApp extends Homey.App {
     return { active: false };
   }
 
+  // -------------------------------------------------------------- E|Forsyning
+
+  get usesEforsyning() {
+    const utility = byId(this.config.utilityId);
+    return Boolean(utility && utility.eforsyning);
+  }
+
+  /** The stored login for the selected utility, or null. Holds the web PIN: never log or return it to a view. */
+  _credentials() {
+    const stored = this.homey.settings.get('eforsyning');
+    return stored && stored.user && stored.pin && stored.utilityId === this.config.utilityId ? stored : null;
+  }
+
+  /** What the settings view may know about the login. */
+  get eforsyningState() {
+    const credentials = this._credentials();
+    return {
+      active: this.usesEforsyning,
+      saved: Boolean(credentials),
+      userEnding: credentials && credentials.user.length > 5 ? credentials.user.slice(-3) : '',
+      installation: credentials ? credentials.installation || '' : '',
+      installations: (credentials && this.homey.settings.get('eforsyningInstallations')) || [],
+    };
+  }
+
+  /** Save the login. An empty field keeps what is stored. */
+  saveEforsyning({ user, pin, installation } = {}) {
+    if (!this.usesEforsyning) throw new Error('Det valgte værk bruger ikke E|Forsyning');
+    const old = this._credentials() || {};
+    const next = {
+      utilityId: this.config.utilityId,
+      user: String(user || '').replace(/[\s\u00a0\u200b]/g, '') || old.user,
+      pin: String(pin || '') || old.pin,
+      installation: installation == null ? old.installation || '' : String(installation),
+    };
+    if (!next.user || !next.pin) throw new Error('Udfyld både forbrugernummer og webpinkode');
+    if (next.user !== old.user) {
+      if (!pin) throw new Error('Skriv også webpinkoden, når du skifter forbrugernummer');
+      next.installation = '';
+      this.homey.settings.unset('eforsyningInstallations');
+    }
+    this.homey.settings.set('eforsyning', next);
+    this._resetAuto();
+  }
+
+  /** Delete the stored login. The figures already fetched are kept. */
+  clearEforsyning() {
+    for (const key of ['eforsyning', 'eforsyningInstallations', 'eforsyningServer']) this.homey.settings.unset(key);
+    this._resetAuto();
+  }
+
+  async syncEforsyning({ reason = 'manual' } = {}) {
+    if (this._syncing) throw new Error('En synkronisering kører allerede');
+    const credentials = this._credentials();
+    if (!credentials) throw new Error('Forbrugernummer og webpinkode mangler i indstillingerne');
+    this._syncing = true;
+    const origin = this._origin(credentials);
+    // Saved again or deleted while the sync runs: its answer is about an old login.
+    const current = () => this._credentials() && this._origin(this._credentials()) === origin;
+    this._setStatus({ state: 'syncing', message: 'Henter data fra E|Forsyning…' });
+    try {
+      const { snapshot, server, installations } = await runEforsyningSync({
+        config: this.config,
+        utility: byId(this.config.utilityId),
+        credentials,
+        server: this.homey.settings.get('eforsyningServer') || null,
+        history: this._storedHistory(origin),
+        log: (...args) => this.log(...args),
+      });
+      if (!current()) throw new Error('Login blev ændret under synkroniseringen. Prøv igen');
+      this.homey.settings.set('eforsyningServer', server);
+      this.homey.settings.set('eforsyningInstallations', installations);
+      this._resetAuto();
+      return await this._store(snapshot, 'E|Forsyning', origin);
+    } catch (err) {
+      this.error(`E|Forsyning-sync fejlede (${reason})`, err);
+      if (err.installations && current()) this.homey.settings.set('eforsyningInstallations', err.installations);
+      const repeated = reason === 'auto' && this._auto.failures > 0;
+      this._autoFailed(err);
+      this._setStatus({ state: 'error', message: err.message });
+      // A server that is down for a day must not start the user's flow every hour.
+      if (!repeated) await this._triggerFailed(err.message);
+      throw err;
+    } finally {
+      this._syncing = false;
+    }
+  }
+
+  _startAutoSync() {
+    this._stopAutoSync();
+    this._resetAuto();
+    this._autoFirst = this.homey.setTimeout(() => this._autoSync(), AUTO_FIRST_CHECK_MS);
+    this._autoTimer = this.homey.setInterval(() => this._autoSync(), AUTO_CHECK_MS);
+  }
+
+  _stopAutoSync() {
+    if (this._autoFirst) this.homey.clearTimeout(this._autoFirst);
+    if (this._autoTimer) this.homey.clearInterval(this._autoTimer);
+    this._autoFirst = null;
+    this._autoTimer = null;
+  }
+
+  _resetAuto() {
+    this._auto = { failures: 0, refused: 0, notBefore: 0 };
+  }
+
+  /** Wait longer after every failure, and stop when the login keeps being refused. */
+  _autoFailed(err) {
+    const auto = this._auto;
+    auto.failures += 1;
+    auto.refused = err instanceof EforsyningLoginError ? auto.refused + 1 : 0;
+    const wait = auto.refused ? AUTO_REFUSED_MS : Math.min(AUTO_RETRY_MS * 2 ** (auto.failures - 1), AUTO_INTERVAL_MS);
+    auto.notBefore = auto.refused >= MAX_REFUSED ? Infinity : Date.now() + wait;
+  }
+
+  /** Called every half hour; syncs when the figures are 12 hours old. Never throws. */
+  async _autoSync() {
+    if (this._syncing || !this.usesEforsyning) return;
+    const credentials = this._credentials();
+    if (!credentials || Date.now() < this._auto.notBefore) return;
+    const last = new Date(this.homey.settings.get('lastSyncAt') || 0).getTime();
+    const same = this.homey.settings.get('snapshotOrigin') === this._origin(credentials);
+    if (same && Date.now() - last < AUTO_INTERVAL_MS) return;
+    await this.syncEforsyning({ reason: 'auto' }).catch(() => {}); // reported by syncEforsyning
+  }
+
   /** Used by the Flow action card and the settings "start" button. */
   async beginSync({ reason = 'manual' } = {}) {
+    if (this.usesEforsyning) {
+      if (this._syncing) throw new Error('En synkronisering kører allerede');
+      if (!this._credentials()) throw new Error('Forbrugernummer og webpinkode mangler i indstillingerne');
+      // Not awaited: a flow card has to answer within seconds. Errors go to the status and the "Sync failed" card.
+      this.syncEforsyning({ reason }).catch(() => {});
+      return { active: false };
+    }
     const state = await this.startLogin();
     this.log(`sync started (${reason})`);
     return state;
@@ -417,9 +589,10 @@ module.exports = class FjernvarmeApp extends Homey.App {
 
   // ----------------------------------------------------------------- syncing
 
-  async _store(snapshot, how) {
+  async _store(snapshot, how, origin = this._origin()) {
     this.snapshot = snapshot;
     this.homey.settings.set('snapshot', snapshot);
+    this.homey.settings.set('snapshotOrigin', origin);
     this.homey.settings.set('lastSyncAt', snapshot.fetchedAt);
     // Only when the history was read; otherwise the next sync would skip the gap.
     if (snapshot.historyFetched) {
@@ -441,6 +614,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
 
   /** Sync using the stored identity cookie (only works if KMD ever allows SSO). */
   async syncNow({ reason = 'manual', full = false } = {}) {
+    if (this.usesEforsyning) return this.syncEforsyning({ reason });
     if (this._syncing) throw new Error('En synkronisering kører allerede');
     if (full) this._forceFull = true;
     const jar = this.getJar();
@@ -449,16 +623,17 @@ module.exports = class FjernvarmeApp extends Homey.App {
     this._setStatus({ state: 'syncing', message: 'Henter data fra KMD…' });
     try {
       const login = await this._resolveLogin();
+      const origin = this._origin();
       const snapshot = await runSync({
         jar,
         config: this.config,
         login,
-        history: (this.snapshot && this.snapshot.history) || [],
-        historyFrom: this._historyWindow(),
+        history: this._storedHistory(origin),
+        historyFrom: this._historyWindow(origin),
         log: (...a) => this.log(...a),
       });
       this.setJar(jar);
-      return await this._store(snapshot, reason);
+      return await this._store(snapshot, reason, origin);
     } catch (err) {
       const state = err instanceof AuthRequiredError ? 'auth_required' : 'error';
       this._setStatus({ state, message: err.message, at: new Date().toISOString() });
