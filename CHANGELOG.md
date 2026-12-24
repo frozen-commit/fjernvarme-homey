@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0
+## 1.2.1
 
 - New: Fjernvarme Horsens, the first utility on E|Forsyning. You log in with your
   customer number and web PIN instead of MitID, and the app then syncs by itself

@@ -56,7 +56,7 @@ The threshold for `month_cost_threshold` is an app setting rather than a flow
 argument, because Homey matches a trigger's own arguments and the app cannot know
 which values a user configured in their flows.
 
-Since 1.2.0 the monthly cost that `month_cost_threshold` and `month_cost_over` use
+Since 1.2.1 the monthly cost that `month_cost_threshold` and `month_cost_over` use
 includes the cooling bonus or fee and any m³ charge. A fee or a m³ charge makes them
 start earlier in the month than before, a bonus later. That is intended: the amount is
 now the sum of the days in the history.
