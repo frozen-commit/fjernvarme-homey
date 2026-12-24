@@ -45,8 +45,9 @@ har lagt udkastet op.
 > månedspris over grænsen, ingen sync i for mange dage, MitID-koden er klar, og
 > en betingelse for "månedspris er over X".
 >
-> Appen indeholder 21 forudindstillede danske fjernvarmeværker: 20 på KMD Min
-> Forsyning og Fjernvarme Horsens på E|Forsyning. Ukendte værker kan indtastes manuelt. Widgets kræver Homey Pro med firmware 12.3 eller nyere.
+> Appen indeholder 95 forudindstillede danske fjernvarmeværker: 20 på KMD Min
+> Forsyning og 75 på E|Forsyning. Nogle af E|Forsyning-værkerne står som "ikke
+> afprøvet endnu". Ukendte værker kan indtastes manuelt. Widgets kræver Homey Pro med firmware 12.3 eller nyere.
 
 **Kategori:** Energi
 
@@ -95,8 +96,9 @@ har lagt udkastet op.
 > monthly cost above the limit, no sync for too long, MitID code is ready, and a
 > condition for "monthly cost is above X".
 >
-> The app includes 21 preconfigured Danish utilities: 20 on KMD Min Forsyning and
-> Fjernvarme Horsens on E|Forsyning; others can be entered manually. Widgets require Homey Pro with firmware 12.3 or newer.
+> The app includes 95 preconfigured Danish utilities: 20 on KMD Min Forsyning and
+> 75 on E|Forsyning. Some E|Forsyning utilities are marked "not tested yet".
+> Others can be entered manually. Widgets require Homey Pro with firmware 12.3 or newer.
 
 ## Felter i dashboardet
 

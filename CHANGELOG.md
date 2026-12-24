@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- All 75 E|Forsyning utilities from DKAnord's list are in the picker, not only
+  Fjernvarme Horsens. 57 are confirmed there and 18 show as "not tested yet". Only
+  Fjernvarme Horsens has been synced with the app so far.
+
 ## 1.2.1
 
 - New: Fjernvarme Horsens, the first utility on E|Forsyning. You log in with your

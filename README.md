@@ -224,15 +224,17 @@ asks for the customer number and web PIN and stores nothing.
 
 ## Supported utilities
 
-Fjernvarme Horsens uses E|Forsyning. More of its utilities can be added in `EFORSYNING`
-in `tools/gen_utilities.py`. The rest of this section is about KMD.
+All 75 E|Forsyning utilities in DKAnord's list are in the picker, besides Fjernvarme Horsens
+which was the first. DKAnord marks 57 of them as confirmed and 18 as still waiting for
+the first test; the 18 show as "not tested yet" in the picker. Only Fjernvarme Horsens
+has been synced here. The rest of this section is about KMD.
 
 20 KMD-based utilities are preconfigured with login parameters (Kredsløb, Energi
 Ikast, Struer Energi, Frederikshavn, Vestforsyning, BEOF, Kalundborg, Albertslund,
 Silkeborg, Brønderslev, Lolland, Halsnæs, Kerteminde, Nyborg, Glostrup, Ringsted,
-Fors A/S (Roskilde), ...). The picker has 22 entries in all: those 20, Frederiksberg Forsyning
-without login parameters (see below), and Fjernvarme Horsens on E|Forsyning. Two login mechanisms
-are used for the KMD ones, and the app picks the right one per utility:
+Fors A/S (Roskilde), ...). The picker has 96 entries in all: those 20, Frederiksberg
+Forsyning without login parameters (see below), and 75 on E|Forsyning. Two login
+mechanisms are used for the KMD ones, and the app picks the right one per utility:
 
 * **Min Forsyning 2** – shared OIDC client, tenant selected by `plant`/`utility`
 * **Easy Energy plugin** – per-utility OIDC client (`OIDCClientId` /
