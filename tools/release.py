@@ -47,7 +47,7 @@ for doc in ("README-DRIFT.md", "INSTALL-AT-HOME.md"):
     if "Værksvælger" not in text:
         io.open(doc, "a", encoding="utf-8").write(note)
 
-out = r"C:\Users\administrator\work\fjernvarme-homey.zip"
+out = os.path.join("..", "fjernvarme-homey.zip")
 if os.path.exists(out):
     os.remove(out)
 count = 0

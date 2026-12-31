@@ -1,46 +1,44 @@
 <!doctype html>
-<html lang="da">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Fjernvarme nu</title>
+    <title>District heating now</title>
     <script type="text/javascript" src="/homey.js" data-origin="widget"></script>
   </head>
   <body class="homey-widget homey-widget-small">
-    <div id="empty" class="empty homey-text-small-light" hidden>
-      Ingen data endnu. Kør en sync i appen, så hentes tallene.
-    </div>
+    <div id="empty" class="empty homey-text-small-light" hidden></div>
     <div class="grid" id="grid">
       <div class="cell">
-        <div class="label homey-text-small-light">Retur</div>
+        <div class="label homey-text-small-light" data-t="now.return">Return</div>
         <div class="value homey-text-bold" id="vReturn">–</div>
         <div class="sub homey-text-small-light" id="sReturn"></div>
       </div>
       <div class="cell">
-        <div class="label homey-text-small-light">Fremløb</div>
+        <div class="label homey-text-small-light" data-t="now.forward">Flow</div>
         <div class="value homey-text-bold" id="vForward">–</div>
         <div class="sub homey-text-small-light" id="sForward"></div>
       </div>
       <div class="cell">
-        <div class="label homey-text-small-light">Seneste døgn</div>
+        <div class="label homey-text-small-light" data-t="now.latestDay">Latest day</div>
         <div class="value homey-text-bold" id="vDay">–</div>
         <div class="sub homey-text-small-light" id="sDay"></div>
       </div>
       <div class="cell">
-        <div class="label homey-text-small-light">Din pris</div>
+        <div class="label homey-text-small-light" data-t="now.price">Your price</div>
         <div class="value homey-text-bold" id="vPrice">–</div>
         <div class="sub homey-text-small-light" id="sPrice"></div>
       </div>
       <div class="cell">
-        <div class="label homey-text-small-light">Denne måned</div>
+        <div class="label homey-text-small-light" data-t="now.thisMonth">This month</div>
         <div class="value small homey-text-medium" id="vMonth">–</div>
       </div>
       <div class="cell">
-        <div class="label homey-text-small-light">Saldo</div>
+        <div class="label homey-text-small-light" data-t="now.balance">Balance</div>
         <div class="value small homey-text-medium" id="vBalance">–</div>
       </div>
       <div class="cell wide">
-        <div class="label homey-text-small-light">Sidst synkroniseret</div>
+        <div class="label homey-text-small-light" data-t="now.lastSync">Last synced</div>
         <div class="value small homey-text-medium" id="vSync">–</div>
       </div>
     </div>
@@ -89,9 +87,48 @@
 
     <script>
       let HomeyApi = null;
+      let locale = 'en-GB';
+
+      // Used when the Homey has no translation to give. Same texts as locales/en.json.
+      const ENGLISH = {
+        'now.cooling': 'cooling',
+        'now.discount': 'discount',
+        'now.empty': 'No data yet. Run a sync in the app to fetch the figures.',
+        'now.expected': 'expected',
+        'now.fee': 'fee',
+        'now.noTariff': 'no valid tariff',
+        'now.volume': '+ m³ charge',
+        'widget.currency': 'DKK',
+        'widget.loadFailed': 'Could not load the data',
+        'widget.oere': 'øre',
+        'widget.unknownError': 'unknown error',
+      };
+
+      /** Text in the user's Homey language, from locales/<language>.json, or else in English. */
+      function t(key, tokens) {
+        const own = HomeyApi && typeof HomeyApi.__ === 'function' ? HomeyApi.__(key, tokens) : null;
+        if (own && own !== key) return own;
+        return (ENGLISH[key] || key).replace(/__([a-z]+)__/g, (match, name) => (tokens || {})[name] ?? match);
+      }
+
+      /** The markup is in English and is only replaced by a text that exists. */
+      function translatePage() {
+        const found = t('widget.locale');
+        if (/^[a-z]{2}-[A-Z]{2}$/.test(found)) locale = found;
+        document.documentElement.lang = locale.slice(0, 2);
+        const put = (key, set) => {
+          const text = t(key);
+          if (text !== key) set(text);
+        };
+        put('now.title', (text) => { document.title = text; });
+        for (const el of document.querySelectorAll('[data-t]')) {
+          put(el.getAttribute('data-t'), (text) => { el.textContent = text; });
+        }
+      }
 
       function onHomeyReady(Homey) {
         HomeyApi = Homey;
+        translatePage();
         Homey.ready();
         load();
         setInterval(load, 2 * 60 * 1000);
@@ -100,7 +137,7 @@
       function fmt(value, decimals) {
         const number = Number(value);
         if (value === null || value === undefined || !Number.isFinite(number)) return '–';
-        return number.toLocaleString('da-DK', {
+        return number.toLocaleString(locale, {
           minimumFractionDigits: decimals,
           maximumFractionDigits: decimals,
         });
@@ -122,11 +159,9 @@
         return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : '–';
       }
 
-      const EMPTY_TEXT = 'Ingen data endnu. Kør en sync i appen, så hentes tallene.';
-
       function showEmpty(empty, text) {
         const box = document.getElementById('empty');
-        box.textContent = text || EMPTY_TEXT;
+        box.textContent = text || t('now.empty');
         box.hidden = !empty;
         document.getElementById('grid').style.display = empty ? 'none' : '';
       }
@@ -140,37 +175,37 @@
           document.getElementById('vReturn').textContent =
             data.returnTemp == null ? '–' : fmt(data.returnTemp, 1) + ' °C';
           document.getElementById('sReturn').textContent =
-            data.expectedReturn == null ? '' : 'forventet ' + fmt(data.expectedReturn, 1) + ' °C';
+            data.expectedReturn == null ? '' : t('now.expected') + ' ' + fmt(data.expectedReturn, 1) + ' °C';
 
           document.getElementById('vForward').textContent =
             data.forwardTemp == null ? '–' : fmt(data.forwardTemp, 1) + ' °C';
           document.getElementById('sForward').textContent =
-            data.cooling == null ? '' : 'afkøling ' + fmt(data.cooling, 1) + ' °C';
+            data.cooling == null ? '' : t('now.cooling') + ' ' + fmt(data.cooling, 1) + ' °C';
 
           document.getElementById('vDay').textContent =
             data.kwhDay == null ? '–' : fmt(data.kwhDay, 0) + ' kWh';
           document.getElementById('sDay').textContent = data.latestDay ? fmtDay(data.latestDay) : '';
 
           document.getElementById('vPrice').textContent =
-            data.priceOere == null ? '–' : fmt(data.priceOere, 1) + ' øre/kWh';
+            data.priceOere == null ? '–' : fmt(data.priceOere, 1) + ' ' + t('widget.oere') + '/kWh';
           const bonusText =
             data.bonusOere == null || data.bonusOere === 0 || data.noValidTariff
-              ? (data.noValidTariff ? 'ingen gyldig takst' : '')
+              ? (data.noValidTariff ? t('now.noTariff') : '')
               : data.bonusOere > 0
-                ? 'rabat ' + fmt(data.bonusOere, 1) + ' øre'
-                : 'gebyr ' + fmt(Math.abs(data.bonusOere), 1) + ' øre';
-          const volumeText = data.volumeOere == null ? '' : '+ m³-bidrag ' + fmt(data.volumeOere, 1) + ' øre';
+                ? t('now.discount') + ' ' + fmt(data.bonusOere, 1) + ' ' + t('widget.oere')
+                : t('now.fee') + ' ' + fmt(Math.abs(data.bonusOere), 1) + ' ' + t('widget.oere');
+          const volumeText = data.volumeOere == null ? '' : t('now.volume') + ' ' + fmt(data.volumeOere, 1) + ' ' + t('widget.oere');
           document.getElementById('sPrice').textContent = [bonusText, volumeText].filter(Boolean).join(' ');
 
           document.getElementById('vMonth').textContent =
             data.kwhMonth == null ? '–' : fmt(data.kwhMonth, 0) + ' kWh';
           document.getElementById('vBalance').textContent =
-            data.balance == null ? '–' : fmt(data.balance, 2) + ' kr.';
+            data.balance == null ? '–' : fmt(data.balance, 2) + ' ' + t('widget.currency');
 
           document.getElementById('vSync').textContent = fmtStamp(data.fetchedAt);
         } catch (err) {
           // A failed API call is not the same as "never synced"; say so.
-          showEmpty(true, 'Kunne ikke hente data: ' + (err && err.message ? err.message : 'ukendt fejl'));
+          showEmpty(true, t('widget.loadFailed') + ': ' + (err && err.message ? err.message : t('widget.unknownError')));
         }
       }
     </script>

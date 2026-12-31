@@ -74,10 +74,11 @@ def history(theme):
 
 def temperature(theme):
     t = THEMES[theme]
-    heights = [186, 224, 158, 238, 204, 118, 172, 256, 142]
+    heights = [150, 200, 132, 158, 222, 118, 144, 192, 126]
     bottom = CARD["y"] + CARD["h"] - INSET - 20
-    threshold = 170
-    colors = [t["good"] if h > threshold else t["bad"] for h in heights]
+    threshold = 178
+    # As in the widget: a return temperature above the expected one is red.
+    colors = [t["good"] if h < threshold else t["bad"] for h in heights]
     expected_y = f"{bottom - threshold:.1f}"
     average = sum(heights) / len(heights)
     return frame(theme, bars(theme, heights, colors, expected_y=expected_y, average_y=f"{bottom - average:.1f}"))

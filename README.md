@@ -291,10 +291,15 @@ node tools/hourly-summary.js <bruger-id>     # is the hourly series fresher than
 node tools/login-cli.js <id> --deep          # per-unit series shapes (last points per zoom)
 node tools/eforsyning-cli.js <utility>       # one E|Forsyning sync from a terminal, stores nothing
 python3 tools/gen_utilities.py --upstream <path/to/utilities.json>   # regenerate lib/utilities.js from the HA list
-python3 tools/make_icons.py               # regenerate icons
+python3 tools/artwork/make_widget_previews.py   # widget preview SVGs
+python3 tools/artwork/driver_image.py tools/artwork/driver-image.png   # Driver Image, a Blender render (needs bpy)
+node tools/artwork/render_pngs.js            # store PNGs from tools/artwork (needs sharp)
 python3 tools/release.py 1.3.0            # bump version + build ../fjernvarme-homey.zip
 homey app validate
 ```
+
+The App Image is a picture from Pexels, `tools/artwork/app-image.jpg`, cropped from the original
+(5760x3840, the 2760x1932 area from x 3000, y 1560) and scaled to 2000x1400. Its source and licence are in [NOTICE](NOTICE). `render_pngs.js` makes the three store sizes from it.
 
 Layout:
 
@@ -316,6 +321,8 @@ lib/utilities.js        the utility list with login parameters and dated tariffs
 lib/tariffs.js          the tariff, band and cost for a given day
 lib/qr.js               MitID animated QR -> SVG data URIs
 settings/index.html     custom app settings view
+locales/                text for widgets, status, errors and notifications in English and Danish
+lib/messages.js         picks the text in the right language
 drivers/fjernvarme/     the device
 tools/                  developer scripts (KMD login CLI, E|Forsyning CLI, utility import, icon/release)
 ```

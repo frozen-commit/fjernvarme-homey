@@ -554,6 +554,13 @@
           return text;
         };
 
+        /** The Homey's own language, used until the user picks one here. */
+        function homeyLanguage() {
+          const H = window.__homey;
+          const locale = H && typeof H.__ === 'function' ? H.__('widget.locale') : null;
+          return locale === 'en-GB' ? 'en' : 'da';
+        }
+
         function applyLanguage(next) {
           lang = I18N[next] ? next : 'da';
           document.documentElement.lang = lang;
@@ -876,6 +883,7 @@
           applyLanguage(next);
           try {
             await post('/saveConfig', { uiLang: next });
+            await load(); // the status text comes from the app in the chosen language
           } catch (err) {
             /* language is cosmetic; ignore save errors */
           }
@@ -1103,7 +1111,7 @@
           $('challenge').scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
 
-        const initial = (state.config && state.config.uiLang) || 'da';
+        const initial = (state.config && state.config.uiLang) || homeyLanguage();
         applyLanguage(initial);
         load().catch((err) => showMessage($('statusMsg'), t('common.getStateFailed') + err.message, 'error'));
       };

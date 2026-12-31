@@ -1,5 +1,22 @@
 # Changelog
 
+## Not released
+
+- The three widgets follow the language of the Homey: Danish, and English for all
+  other languages. They were in Danish only.
+- The settings view starts in the language of the Homey too. A language picked in the
+  settings still wins. It always started in Danish.
+- Status messages, errors and the MitID code notification were in Danish only. They now
+  follow the Homey too, also in the "Sync failed" flow trigger, and the settings view
+  shows them in the language picked there.
+- The temperature widget no longer shows "0 with fee" or "0 with bonus".
+- App Store text: the readme said that you log in once with MitID. At KMD utilities
+  each update needs a MitID approval, and the readme now says so.
+- New App Image (a radiator under a window in a living room, by Image Hunter on
+  Pexels) and Driver Image (a heat meter on two pipes).
+- The dial in the driver icon was drawn as a filled disc; it is now a line.
+- The preview of the temperature widget had red and green swapped.
+
 ## 1.4.0
 
 - App Store presentation: the readme is now a short plain-text summary, the

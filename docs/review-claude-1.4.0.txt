@@ -63,9 +63,9 @@ Afvisningen af Build 8 og hvor hvert punkt skal findes
    levende billede med flere elementer, farver, gradienter og skygger, ikke et
    ikon eller et logo.
    Tjek: assets/images/small.png (250x175), large.png (500x350), xlarge.png
-   (1000x700), og kilden tools/artwork/app-image.svg. Se på billedet: det skal
-   vise en stue med vindue ud til sne, en panelradiator under vinduet med
-   varmeglow, en vægtermostat og en potteplante.
+   (1000x700), og kilden tools/artwork/app-image.jpg (fra Pexels, kilde og licens
+   står i NOTICE). Se på billedet: det skal vise en stue med en radiator under et
+   vindue, gardiner, trægulv og et hjørne af et skrivebord.
 
 9. Widget-previews indeholdt tekst. Krav (1.10): ingen tekst i previews.
    Tjek: widgets/history/preview-light.png, preview-dark.png,
@@ -77,7 +77,8 @@ Afvisningen af Build 8 og hvor hvert punkt skal findes
     Image-motivet. Krav (1.4.3): unikt billede af det understøttede på hvid
     baggrund.
     Tjek: drivers/fjernvarme/assets/images/small.png (75x75), large.png
-    (500x500), xlarge.png (1000x1000), og tools/artwork/driver-image.svg.
+    (500x500), xlarge.png (1000x1000), og kilden tools/artwork/
+    driver-image.png (3D-render fra driver_image.py).
     Hjørnepixlen skal være (255, 255, 255, 255). Motivet skal være en varmemåler
     med to rør, unionmøtrikker, display og rød/blå mærkning, altså ikke det
     samme som App Image.
@@ -128,8 +129,9 @@ Billedfiler og krav i tabelform
   widgets/now/preview-light.png                   samme
   widgets/now/preview-dark.png                    samme
 
-Kilderne til billederne ligger i tools/artwork/ (app-image.svg, driver-image.svg,
-make_widget_previews.py, render_pngs.js og widget-*.svg). De kan genskabes med:
+Kilderne til billederne ligger i tools/artwork/ (app-image.jpg, driver-image.png,
+driver_image.py, scene_common.py, make_widget_previews.py, render_pngs.js og
+widget-*.svg). De kan genskabes med:
   python tools/artwork/make_widget_previews.py
   npm i --no-save sharp
   node tools/artwork/render_pngs.js
