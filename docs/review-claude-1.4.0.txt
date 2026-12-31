@@ -1,0 +1,167 @@
+KONTROLOPGAVE TIL CLAUDE: Homey-appen dk.fjernvarme, version 1.4.0
+====================================================================
+
+Formål
+Du skal kontrollere, at en Homey-app er rettet færdig efter en afvisning i Homey
+App Store, og at alt ligger i git. Du skal ikke ændre noget. Du skal svare med
+en liste, hvor hvert punkt har status PASS eller FAIL og et bevis (fil, linje,
+kommando eller pixelmål).
+
+Kilde og version
+- Repo: https://github.com/frozen-commit/fjernvarme-homey (public, MIT)
+- Commit: 3fe1062478afff98b642ae66168982ad0c010e82 (main), tag v1.4.0
+- App-id: dk.fjernvarme, version i app.json: 1.4.0
+- Homey: Build 9 er uploadet, sat i Test-kanalen og sendt til certification
+  (state in_review). liveVersion er stadig null.
+- Al kontrol skal ske mod commit 3fe1062, ikke mod main, så du ikke rammer cachet
+  indhold. Klon repoet og kør "git checkout 3fe1062".
+
+Kommandoer du kan bruge
+  git clone https://github.com/frozen-commit/fjernvarme-homey && cd fjernvarme-homey
+  git checkout 3fe1062478afff98b642ae66168982ad0c010e82
+  npm test                                  # selftest + alle node-tests
+  node tools/selftest.js                    # moduler, manifest, billedstørrelser, markup
+  npx --yes homey@4.4.0 app validate --level publish
+  python -c "from PIL import Image; ..."     # pixel- og størrelsestjek af PNG'erne
+
+Afvisningen af Build 8 og hvor hvert punkt skal findes
+-------------------------------------------------------
+
+1. README.txt brugte Markdown (understregede overskrifter, hyphen-punkter).
+   Krav: README.txt og README.da.txt er ren tekst, 1 til 2 afsnit, ingen titel,
+   ingen Markdown, ingen URL, ingen liste over flow-kort eller features.
+   Tjek: README.txt og README.da.txt i roden. Der må ikke være linjer der starter
+   med "#", "---", "===" eller "-", ingen http-links, og filerne skal være korte
+   (under ca. 600 tegn).
+   Tjek også: README.md (GitHubs udvikler-readme, må gerne have Markdown og URL)
+   står i .homeyignore, så den ikke kommer med i butikspakken.
+
+2. URL i readme. Krav: ingen URL i README.txt eller README.da.txt. Kilde og
+   support skal stå i app.json i felterne "source" og "support".
+
+3. Readme indeholdt listen over alle flow-kort. Krav: listen er væk, og flow-
+   kortene står kun i app.json under "flow".
+
+4. Readme startede med app-navnet som titel. Krav: ingen titel i readme.
+
+5. Readme var for lang og for teknisk. Krav: kort formålstekst i 1 til 2 afsnit.
+
+6. Description i app.json var ikke en one-liner. Krav: én kort sætning der sælger
+   formålet, uden at gentage app-navnet eller readme'en.
+   Tjek: app.json -> description.en og description.da.
+   Nuværende: "See what your district heating really costs" og
+   "Se hvad din fjernvarme reelt koster".
+
+7. App-ikonet var en fyldt radiator på gradientbaggrund. Krav (guidelines 1.5):
+   ren stregtegning, transparent baggrund, ingen fyldte flader, ingen gradient,
+   ingen baggrundsfarve, fuldt canvas 960x960.
+   Tjek: assets/icon.svg. Filen skal have viewBox="0 0 960 960", stroke="#FFFFFF",
+   fill="none" på alle former, og ingen <rect> der dækker canvas som baggrund.
+   Ikonet vises på brandColor #0F766E, så hvide streger er korrekt.
+
+8. App Image var store ensfarvet former på monokrom baggrund. Krav (1.4.2):
+   levende billede med flere elementer, farver, gradienter og skygger, ikke et
+   ikon eller et logo.
+   Tjek: assets/images/small.png (250x175), large.png (500x350), xlarge.png
+   (1000x700), og kilden tools/artwork/app-image.svg. Se på billedet: det skal
+   vise en stue med vindue ud til sne, en panelradiator under vinduet med
+   varmeglow, en vægtermostat og en potteplante.
+
+9. Widget-previews indeholdt tekst. Krav (1.10): ingen tekst i previews.
+   Tjek: widgets/history/preview-light.png, preview-dark.png,
+   widgets/temperature/preview-light.png, preview-dark.png,
+   widgets/now/preview-light.png, preview-dark.png. Der må ikke stå bogstaver
+   eller tal i dem, kun enkle former (søjler, linje, ring, bjælker).
+
+10. Driver Image havde ikke hvid eller transparent baggrund, og gentog App
+    Image-motivet. Krav (1.4.3): unikt billede af det understøttede på hvid
+    baggrund.
+    Tjek: drivers/fjernvarme/assets/images/small.png (75x75), large.png
+    (500x500), xlarge.png (1000x1000), og tools/artwork/driver-image.svg.
+    Hjørnepixlen skal være (255, 255, 255, 255). Motivet skal være en varmemåler
+    med to rør, unionmøtrikker, display og rød/blå mærkning, altså ikke det
+    samme som App Image.
+
+11. Widget-previews havde ensfarvet lys og mørk baggrund. Krav: transparent
+    baggrund. Tjek at PNG'erne har alpha-kanal (colorType 6) og at
+    hjørnepixlen (2,2) har alpha 0, og at størrelsen er 1024x1024.
+
+12. Fejl i app.js: _evaluateTriggers returnerede tidligt når returtemperaturen
+    ikke krydsede den forventede værdi, så _evaluateMonthCost blev sprunget over
+    ved hver normal sync. Krav: månedspris-triggeren evalueres uafhængigt af
+    temperaturbetingelsen.
+    Tjek: app.js, funktionen _evaluateTriggers. Der må ikke stå "return" i
+    temperaturblokken før kaldet til this._evaluateMonthCost(snapshot).
+    Tjek også testen "the monthly-cost trigger fires when the temperature is
+    normal" i tools/test/settings.test.js: den skal fejle på forrige commit
+    0cbb7a6 og bestå på 3fe1062. Prøv gerne:
+      git stash push -- app.js && node --test tools/test/settings.test.js && git stash pop
+    (eller checkout af den gamle app.js i en midlertidig worktree).
+
+13. Sikkerhed: datoer fra KMD-svaret blev interpoleret rå i SVG innerHTML i
+    indstillingerne og i historik-widgetten. Krav: datoer valideres strengt
+    (isoDay: ^\d{4}-\d{2}-\d{2}$) og/eller escapes før de går i markup.
+    Tjek i alle tre filer:
+      settings/index.html
+      widgets/history/public/index.html
+      widgets/temperature/public/index.html
+    Der skal findes en funktion isoDay( og en funktion esc(, punkter med ugyldig
+    dato skal filtreres væk før markup bygges, og ingen rå interpolation som
+    "' + point.date" må stå i markup. I temperatur-widgetten bruges desuden
+    numAttr() til data-attributter. tools/selftest.js har et tjek der hedder
+    "SVG-markup: datoer valideres og escapes i alle tre visninger".
+
+Billedfiler og krav i tabelform
+-------------------------------
+  assets/icon.svg                                 960x960 viewBox, streg, transparent
+  drivers/fjernvarme/assets/icon.svg              960x960 viewBox, streg, transparent, andet motiv
+  assets/images/small.png                         250x175, App Image
+  assets/images/large.png                         500x350, App Image
+  assets/images/xlarge.png                        1000x700, App Image
+  drivers/fjernvarme/assets/images/small.png      75x75, hvid baggrund
+  drivers/fjernvarme/assets/images/large.png      500x500, hvid baggrund
+  drivers/fjernvarme/assets/images/xlarge.png     1000x1000, hvid baggrund
+  widgets/history/preview-light.png               1024x1024, RGBA, alpha 0 i hjørnet, ingen tekst
+  widgets/history/preview-dark.png                samme
+  widgets/temperature/preview-light.png           samme
+  widgets/temperature/preview-dark.png           samme
+  widgets/now/preview-light.png                   samme
+  widgets/now/preview-dark.png                    samme
+
+Kilderne til billederne ligger i tools/artwork/ (app-image.svg, driver-image.svg,
+make_widget_previews.py, render_pngs.js og widget-*.svg). De kan genskabes med:
+  python tools/artwork/make_widget_previews.py
+  npm i --no-save sharp
+  node tools/artwork/render_pngs.js
+Husk at slette node_modules bagefter, den skal ikke i bundlen.
+
+Øvrige ting der er ændret i 1.4.0
+---------------------------------
+- app.json: version 1.4.0, ny description.
+- package.json: version 1.4.0.
+- .homeychangelog.json: post til 1.4.0 på dansk og engelsk.
+- CHANGELOG.md: afsnit 1.4.0.
+- .homeyignore: node_modules/ og README.md tilføjet, så de ikke kommer i bundlen.
+- store/listing.md: butikstekst og billedtabel opdateret.
+- tools/make_icons.py og assets/preview-icon.png er slettet (gamle generator og
+  gammelt ikonbillede).
+- tools/selftest.js: nye tjek for SVG-markup og butiksmateriale.
+
+Hvad du ikke kan se i repoet, og som ikke skal give FAIL
+--------------------------------------------------------
+- Selve uploadet og review-status ligger i Homey, ikke i git. Status er Build 9,
+  version 1.4.0, state in_review, testVersion 1.4.0, liveVersion null. Det kan
+  slås op på https://apps-api.athom.com/api/v1/app/dk.fjernvarme (testBuild.readme,
+  testBuild.description).
+- Butiksskærmbillederne (store/screenshots/) uploades i developer-portalen, ikke
+  med CLI'en, og indgår ikke i denne afvisning.
+- Der er ingen enheder at parre i test: appen læser værkets egen selvbetjening
+  (KMD Min Forsyning 2 med MitID, eller E|Forsyning med forbrugernummer og
+  webpinkode), og widgets kræver Homey Pro med firmware 12.3 eller nyere.
+
+Sådan svarer du
+---------------
+Lav en tabel med de 13 punkter, status PASS eller FAIL, og bevis for hvert punkt.
+Skriv derefter en kort liste over alt hvad du finder af afvigelser, med fil og
+linje, og en vurdering af om billederne efter din mening vil gå gennem Homeys
+review (guidelines 1.2 til 1.10). Hvis alt er i orden, så skriv det tydeligt.
