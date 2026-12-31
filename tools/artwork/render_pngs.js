@@ -2,8 +2,8 @@
 
 /**
  * Turn the artwork in tools/artwork into the PNG sizes Homey needs. The App Image
- * and Driver Image come from 3D renders (app_image.py and driver_image.py), the
- * widget previews from SVG.
+ * is a cropped picture from Pexels (see NOTICE), the Driver Image a 3D render
+ * (driver_image.py) and the widget previews are SVG.
  *
  * Needs `sharp` (not a dependency of the app, so keep it local):
  *   npm i --no-save sharp
@@ -27,7 +27,7 @@ const root = path.join(__dirname, '..', '..');
 
 const JOBS = [
   {
-    source: 'app-image.png',
+    source: 'app-image.jpg',
     out: [
       ['assets/images/xlarge.png', 1000, 700],
       ['assets/images/large.png', 500, 350],

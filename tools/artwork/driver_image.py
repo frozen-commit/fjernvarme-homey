@@ -1,6 +1,7 @@
 """Driver Image: a district heating meter on two pipes, on a white background.
 
 A 3D render, not a photo of a real product. Every shape is modelled in this file.
+  python -m venv .venv && .venv/bin/pip install bpy
   .venv/bin/python tools/artwork/driver_image.py driver-image.png [samples] [scale]
 """
 import math

@@ -1,4 +1,4 @@
-"""Shared helpers for the Blender scenes in this folder (all shapes are modelled here)."""
+"""Helpers for the Blender scene in driver_image.py (all shapes are modelled here)."""
 import math
 
 import bpy

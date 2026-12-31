@@ -8,8 +8,8 @@
   settings still wins. It always started in Danish.
 - App Store text: the readme said that you log in once with MitID. At KMD utilities
   each update needs a MitID approval, and the readme now says so.
-- New App Image (a living room in winter with a radiator under the window) and Driver
-  Image (a heat meter on two pipes).
+- New App Image (a radiator under a window in a living room, by Muharrem Alper on
+  Pexels) and Driver Image (a heat meter on two pipes).
 - The dial in the driver icon was drawn as a filled disc; it is now a line.
 - The preview of the temperature widget had red and green swapped.
 

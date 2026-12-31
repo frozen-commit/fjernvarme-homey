@@ -72,13 +72,13 @@ readme-teksten ligger i `README.txt` (engelsk) og `README.da.txt` (dansk) i bund
 ## Butiksbilleder
 
 Kilderne ligger i `tools/artwork/`, og `node tools/artwork/render_pngs.js` laver PNG'erne.
-App Image og Driver Image er 3D-render fra Blender (`app_image.py` og `driver_image.py`),
-ikke fotos. Widget-previews laves med `python tools/artwork/make_widget_previews.py` først.
+App Image er et beskåret billede fra Pexels (kilde og licens står i `NOTICE`), og Driver
+Image er et 3D-render fra Blender (`driver_image.py`). Widget-previews laves med `python tools/artwork/make_widget_previews.py` først.
 
 | Fil | Indhold |
 | --- | --- |
 | `assets/icon.svg` | App-ikon: stregtegning af panelradiator med varmebuer, transparent baggrund |
 | `drivers/fjernvarme/assets/icon.svg` | Driver-ikon: stregtegning af varmemåler med to rør og display, transparent baggrund |
-| `assets/images/{small,large,xlarge}.png` | App Image: 3D-render af en stue om vinteren med panelradiator under vinduet, sofa, lampe og termostat |
+| `assets/images/{small,large,xlarge}.png` | App Image: stue med radiator under vinduet, gardin, plante og sofa (Muharrem Alper, Pexels) |
 | `drivers/fjernvarme/assets/images/{small,large,xlarge}.png` | Driver Image: 3D-render af en varmemåler på to rør, hvid baggrund |
 | `widgets/<id>/preview-{light,dark}.png` | Widget-previews 1024x1024: enkle former uden tekst, transparent baggrund |
