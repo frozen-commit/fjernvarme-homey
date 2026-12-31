@@ -26,5 +26,9 @@
   "1.4.0": {
     "en": "App Store presentation: shorter readme, one-line description, line-art app and driver icons, a new App Image and Driver Image and new widget previews without text. Fixed: the monthly-cost flow trigger was skipped on every sync where the return temperature was normal. Fixed: dates from the utility's service are validated and escaped before they are drawn in the charts.",
     "da": "Præsentation i App Store: kortere readme, beskrivelse på én linje, stregikoner til app og driver, nyt app-billede og driver-billede samt nye widget-previews uden tekst. Rettet: flow-triggeren for månedspris blev sprunget over ved hver sync hvor returtemperaturen var normal. Rettet: datoer fra værkets tjeneste valideres og escapes, før de tegnes i graferne."
+  },
+  "1.4.1": {
+    "en": "The widgets, the settings view, the status messages, errors and the MitID code notification now follow the language of the Homey, so the error text in the \"Sync failed\" flow card is English on Homeys that are not Danish. New App Image and Driver Image, a line instead of a filled disc in the driver icon, and the preview of the temperature widget now shows red above and green below the expected value.",
+    "da": "Widgets, indstillingssiden, statusbeskeder, fejl og MitID-kodenotifikationen følger nu Homeys sprog, så fejlteksten i flow-kortet \"Synkronisering fejlede\" er engelsk på Homeys, der ikke er danske. Nyt App Image og Driver Image, en streg i stedet for en fyldt skive i driver-ikonet, og previewet til temperatur-widgetten viser nu rødt over og grønt under den forventede værdi."
   }
 }

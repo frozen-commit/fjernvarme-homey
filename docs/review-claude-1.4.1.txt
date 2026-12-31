@@ -1,4 +1,4 @@
-KONTROLOPGAVE TIL CLAUDE: Homey-appen dk.fjernvarme, version 1.4.0
+KONTROLOPGAVE TIL CLAUDE: Homey-appen dk.fjernvarme, version 1.4.1
 ====================================================================
 
 Formål
@@ -9,12 +9,13 @@ kommando eller pixelmål).
 
 Kilde og version
 - Repo: https://github.com/frozen-commit/fjernvarme-homey (public, MIT)
-- Commit: 3fe1062478afff98b642ae66168982ad0c010e82 (main), tag v1.4.0
-- App-id: dk.fjernvarme, version i app.json: 1.4.0
-- Homey: Build 9 er uploadet, sat i Test-kanalen og sendt til certification
-  (state in_review). liveVersion er stadig null.
-- Al kontrol skal ske mod commit 3fe1062, ikke mod main, så du ikke rammer cachet
-  indhold. Klon repoet og kør "git checkout 3fe1062".
+- Commit: tag v1.4.1 på main (se "git log --oneline -3")
+- App-id: dk.fjernvarme, version i app.json: 1.4.1
+- Homey: Build 10 er uploadet, sat i Test-kanalen og sendt til certification
+  (state in_review). Build 8 og 9 (1.3.0 og 1.4.0) blev afvist henholdsvis trukket
+  tilbage. liveVersion er stadig null.
+- Al kontrol skal ske mod tag v1.4.1, ikke mod en tilfældig main, så du ikke rammer
+  cachet indhold. Klon repoet og kør "git checkout v1.4.1".
 
 Kommandoer du kan bruge
   git clone https://github.com/frozen-commit/fjernvarme-homey && cd fjernvarme-homey

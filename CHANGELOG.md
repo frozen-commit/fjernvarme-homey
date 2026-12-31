@@ -1,14 +1,15 @@
 # Changelog
 
-## Not released
+## 1.4.1
 
 - The three widgets follow the language of the Homey: Danish, and English for all
   other languages. They were in Danish only.
 - The settings view starts in the language of the Homey too. A language picked in the
   settings still wins. It always started in Danish.
-- Status messages, errors and the MitID code notification were in Danish only. They now
-  follow the Homey too, also in the "Sync failed" flow trigger, and the settings view
-  shows them in the language picked there.
+- Status messages, errors, the MitID code notification and the error text in the "Sync
+  failed" flow card were in Danish only. They now follow the Homey, so the error text in
+  the "Sync failed" flow card is English on Homeys that are not Danish. The settings
+  view shows them in the language picked there.
 - The temperature widget no longer shows "0 with fee" or "0 with bonus".
 - App Store text: the readme said that you log in once with MitID. At KMD utilities
   each update needs a MitID approval, and the readme now says so.
