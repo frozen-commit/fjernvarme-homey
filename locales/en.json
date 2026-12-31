@@ -1,0 +1,57 @@
+{
+  "widget": {
+    "locale": "en-GB",
+    "loading": "Loading…",
+    "loadFailed": "Could not load the data",
+    "unknownError": "unknown error",
+    "month": "Month",
+    "year": "Year",
+    "all": "All",
+    "monthTitle": "This month",
+    "yearTitle": "Year to date",
+    "allTitle": "Everything since the start of the customer relationship",
+    "tapAgain": "Tap again to see the period",
+    "days": "__count__ days",
+    "average": "avg.",
+    "currency": "DKK"
+  },
+  "history": {
+    "title": "Consumption history",
+    "chart": "kWh per day",
+    "empty": "No history yet. Run a sync in the app.",
+    "noTariff": "no valid tariff for the period",
+    "volumeMissing": "m³ figures missing",
+    "approx": "approx.",
+    "max": "max",
+    "fetched": "fetched"
+  },
+  "temperature": {
+    "title": "Return temperature",
+    "chart": "Return temperature per day",
+    "empty": "No temperature data yet. Run a sync in the app to fetch it.",
+    "bonusFee": "__bonus__ with bonus, __fee__ with fee",
+    "expected": "expected",
+    "return": "return",
+    "forward": "flow",
+    "neutral": "neutral",
+    "bonus": "bonus",
+    "fee": "fee"
+  },
+  "now": {
+    "title": "District heating now",
+    "empty": "No data yet. Run a sync in the app to fetch the figures.",
+    "return": "Return",
+    "forward": "Flow",
+    "latestDay": "Latest day",
+    "price": "Your price",
+    "thisMonth": "This month",
+    "balance": "Balance",
+    "lastSync": "Last synced",
+    "expected": "expected",
+    "cooling": "cooling",
+    "noTariff": "no valid tariff",
+    "discount": "discount",
+    "fee": "fee",
+    "volume": "+ m³ charge"
+  }
+}

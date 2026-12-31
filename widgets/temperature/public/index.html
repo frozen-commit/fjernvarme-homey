@@ -1,22 +1,22 @@
 <!doctype html>
-<html lang="da">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Returtemperatur</title>
+    <title>Return temperature</title>
     <script type="text/javascript" src="/homey.js" data-origin="widget"></script>
   </head>
   <body class="homey-widget">
     <div class="head">
-      <div class="stats homey-text-small-light" id="stats">Henter…</div>
+      <div class="stats homey-text-small-light" id="stats" data-t="widget.loading"></div>
       <div class="ranges">
-        <button class="range" type="button" data-range="mtd" title="Denne måned">Måned</button>
-        <button class="range" type="button" data-range="ytd" title="År til dato">År</button>
-        <button class="range" type="button" data-range="all" title="Alt fra kundeforholdets start">Alt</button>
+        <button class="range" type="button" data-range="mtd" data-t="widget.month" data-t-title="widget.monthTitle"></button>
+        <button class="range" type="button" data-range="ytd" data-t="widget.year" data-t-title="widget.yearTitle"></button>
+        <button class="range" type="button" data-range="all" data-t="widget.all" data-t-title="widget.allTitle"></button>
       </div>
     </div>
     <div class="chart-wrap">
-      <svg id="chart" preserveAspectRatio="none" role="img" aria-label="Returtemperatur pr. dag"></svg>
+      <svg id="chart" preserveAspectRatio="none" role="img"></svg>
     </div>
     <div class="foot homey-text-small-light" id="foot"></div>
 
@@ -52,12 +52,28 @@
       let baseStats = '';
       let baseCaption = '';
       let HomeyApi = null;
+      let locale = 'en-GB';
 
       const GOOD = 'var(--homey-color-green, #17a673)';
       const BAD = 'var(--homey-color-red, #e0405b)';
 
+      /** Text in the user's Homey language, from locales/<language>.json. */
+      function t(key, tokens) {
+        return (HomeyApi && HomeyApi.__(key, tokens)) || key;
+      }
+
+      function translatePage() {
+        if (/^[a-z]{2}-[A-Z]{2}$/.test(t('widget.locale'))) locale = t('widget.locale');
+        document.documentElement.lang = locale.slice(0, 2);
+        document.title = t('temperature.title');
+        for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.getAttribute('data-t'));
+        for (const el of document.querySelectorAll('[data-t-title]')) el.title = t(el.getAttribute('data-t-title'));
+        document.getElementById('chart').setAttribute('aria-label', t('temperature.chart'));
+      }
+
       function onHomeyReady(Homey) {
         HomeyApi = Homey;
+        translatePage();
         Homey.ready();
         for (const button of document.querySelectorAll('.range')) {
           button.addEventListener('click', () => {
@@ -116,7 +132,7 @@
       function fmt(value, decimals) {
         const number = Number(value);
         if (!Number.isFinite(number)) return '–';
-        return number.toLocaleString('da-DK', {
+        return number.toLocaleString(locale, {
           minimumFractionDigits: decimals,
           maximumFractionDigits: decimals,
         });
@@ -128,7 +144,7 @@
           points = (data && data.points) || [];
           draw(data);
         } catch (err) {
-          document.getElementById('stats').textContent = 'Kunne ikke hente data';
+          document.getElementById('stats').textContent = t('widget.loadFailed');
           document.getElementById('foot').textContent = String(err && err.message ? err.message : err);
         }
       }
@@ -143,7 +159,7 @@
           svg.innerHTML = '';
           document.getElementById('stats').textContent = '';
           document.getElementById('foot').textContent =
-            'Ingen temperaturdata endnu. Kør en sync i appen, så hentes den.';
+            t('temperature.empty');
           return;
         }
 
@@ -206,13 +222,13 @@
         svg.innerHTML = markup;
 
         baseStats =
-          visible.length + ' dage · gns. ' + fmt(average, 1) + ' °C' +
-          (better + worse ? ' · ' + better + ' med bonus, ' + worse + ' med gebyr' : '');
+          t('widget.days', { count: visible.length }) + ' · ' + t('widget.average') + ' ' + fmt(average, 1) + ' °C' +
+          (better + worse ? ' · ' + t('temperature.bonusFee', { bonus: better, fee: worse }) : '');
         document.getElementById('stats').textContent = baseStats;
         baseCaption =
           fmtDay(visible[0].date) + ' – ' + fmtDay(visible[visible.length - 1].date) +
           (withExpected.length
-            ? ' · forventet ' + fmt(withExpected.reduce((sum, p) => sum + p.expected, 0) / withExpected.length, 1) + ' °C'
+            ? ' · ' + t('temperature.expected') + ' ' + fmt(withExpected.reduce((sum, p) => sum + p.expected, 0) / withExpected.length, 1) + ' °C'
             : '');
         document.getElementById('foot').textContent = baseCaption;
 
@@ -230,15 +246,15 @@
             const ret = Number(rect.getAttribute('data-ret'));
             const fwd = rect.getAttribute('data-fwd');
             const expected = rect.getAttribute('data-expected');
-            let text = fmtDay(rect.getAttribute('data-date')) + ' · retur ' + fmt(ret, 1) + ' °C';
+            let text = fmtDay(rect.getAttribute('data-date')) + ' · ' + t('temperature.return') + ' ' + fmt(ret, 1) + ' °C';
             if (expected) {
-              text += ' · forventet ' + fmt(Number(expected), 1) + ' °C';
+              text += ' · ' + t('temperature.expected') + ' ' + fmt(Number(expected), 1) + ' °C';
               const degrees = Number(rect.getAttribute('data-degrees'));
-              text += degrees === 0 ? ' (neutral)' : ' (' + (degrees > 0 ? 'bonus ' : 'gebyr ') + fmt(Math.abs(degrees), 1) + ' °C)';
+              text += degrees === 0 ? ' (' + t('temperature.neutral') + ')' : ' (' + t(degrees > 0 ? 'temperature.bonus' : 'temperature.fee') + ' ' + fmt(Math.abs(degrees), 1) + ' °C)';
             }
-            if (fwd) text += ' · frem ' + fmt(Number(fwd), 1) + ' °C';
+            if (fwd) text += ' · ' + t('temperature.forward') + ' ' + fmt(Number(fwd), 1) + ' °C';
             document.getElementById('stats').textContent = text;
-            document.getElementById('foot').textContent = 'Tryk igen for at se perioden';
+            document.getElementById('foot').textContent = t('widget.tapAgain');
           });
         }
       }

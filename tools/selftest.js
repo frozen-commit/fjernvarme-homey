@@ -126,6 +126,22 @@ check('SVG-markup: datoer valideres og escapes i alle tre visninger', () => {
   }
 });
 
+check('locales: samme nøgler på dansk og engelsk, og widgets bruger kun kendte nøgler', () => {
+  const keys = (obj, prefix = '') =>
+    Object.entries(obj).flatMap(([key, value]) =>
+      typeof value === 'object' ? keys(value, `${prefix}${key}.`) : [`${prefix}${key}`]);
+  const read = (lang) => keys(JSON.parse(fs.readFileSync(path.join(root, `locales/${lang}.json`), 'utf8'))).sort();
+  const en = read('en');
+  if (en.join() !== read('da').join()) throw new Error('locales/en.json og locales/da.json har ikke samme nøgler');
+  for (const id of ['history', 'temperature', 'now']) {
+    const rel = `widgets/${id}/public/index.html`;
+    const html = fs.readFileSync(path.join(root, rel), 'utf8');
+    const used = html.match(/\b(?:widget|history|temperature|now)\.[a-zA-Z]+(?=['"])/g) || [];
+    if (!used.length) throw new Error(`${rel}: bruger ingen oversættelser`);
+    for (const key of used) if (!en.includes(key)) throw new Error(`${rel}: ukendt nøgle ${key}`);
+  }
+});
+
 check('butiksmateriale: billedstørrelser og gennemsigtige previews', () => {
   const png = (rel) => {
     const buf = fs.readFileSync(path.join(root, rel));

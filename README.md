@@ -291,7 +291,8 @@ node tools/hourly-summary.js <bruger-id>     # is the hourly series fresher than
 node tools/login-cli.js <id> --deep          # per-unit series shapes (last points per zoom)
 node tools/eforsyning-cli.js <utility>       # one E|Forsyning sync from a terminal, stores nothing
 python3 tools/gen_utilities.py --upstream <path/to/utilities.json>   # regenerate lib/utilities.js from the HA list
-python3 tools/make_icons.py               # regenerate icons
+python3 tools/artwork/make_widget_previews.py   # widget preview SVGs
+node tools/artwork/render_pngs.js            # store PNGs from tools/artwork (needs sharp)
 python3 tools/release.py 1.3.0            # bump version + build ../fjernvarme-homey.zip
 homey app validate
 ```
@@ -316,6 +317,7 @@ lib/utilities.js        the utility list with login parameters and dated tariffs
 lib/tariffs.js          the tariff, band and cost for a given day
 lib/qr.js               MitID animated QR -> SVG data URIs
 settings/index.html     custom app settings view
+locales/                widget text in English and Danish
 drivers/fjernvarme/     the device
 tools/                  developer scripts (KMD login CLI, E|Forsyning CLI, utility import, icon/release)
 ```

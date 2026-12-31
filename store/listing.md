@@ -18,8 +18,9 @@ readme-teksten ligger i `README.txt` (engelsk) og `README.da.txt` (dansk) i bund
 > temperaturer, din pris og din afkølingsbonus uden at skulle slå dem op i værkets
 > selvbetjening.
 >
-> Log ind én gang med MitID, eller med forbrugernummer og webpinkode hos værker på
-> E|Forsyning, og dine egne tal bliver til sensorer, grafer pr. dag og flows på din
+> Hos værker på KMD godkender du hver opdatering med MitID. Hos værker på
+> E|Forsyning indtaster du forbrugernummer og webpinkode én gang, og så opdaterer
+> appen selv. Dine egne tal bliver til sensorer, grafer pr. dag og flows på din
 > Homey. Der sendes ikke data nogen andre steder hen.
 
 **Kategori:** Energi
@@ -40,9 +41,10 @@ readme-teksten ligger i `README.txt` (engelsk) og `README.da.txt` (dansk) i bund
 > consumption, temperatures, price and cooling bonus without looking them up in the
 > utility's self-service portal.
 >
-> Log in once with MitID, or with your customer number and web PIN at utilities on
-> E|Forsyning, and your own figures become sensors, daily charts and flows on your
-> Homey. Nothing is sent anywhere else.
+> At KMD utilities you approve each update with MitID. At E|Forsyning utilities you
+> enter your customer number and web PIN once, and the app then updates by itself.
+> Your own figures become sensors, daily charts and flows on your Homey. Nothing is
+> sent anywhere else.
 
 ## Felter i dashboardet
 
@@ -67,15 +69,16 @@ readme-teksten ligger i `README.txt` (engelsk) og `README.da.txt` (dansk) i bund
 - Widgets og `compatibility >= 12.3.0` betyder, at appen kun kører på Homey Pro,
   ikke Homey Cloud. Det er angivet med `platforms: ["local"]`.
 
-## Butiksbilleder (1.4.0)
+## Butiksbilleder
 
-Kilderne er SVG i `tools/artwork/` og rasteriseres med `node tools/artwork/render_pngs.js`.
-Widget-previews laves med `python tools/artwork/make_widget_previews.py` først.
+Kilderne ligger i `tools/artwork/`, og `node tools/artwork/render_pngs.js` laver PNG'erne.
+App Image og Driver Image er 3D-render fra Blender (`app_image.py` og `driver_image.py`),
+ikke fotos. Widget-previews laves med `python tools/artwork/make_widget_previews.py` først.
 
 | Fil | Indhold |
 | --- | --- |
 | `assets/icon.svg` | App-ikon: stregtegning af panelradiator med varmebuer, transparent baggrund |
 | `drivers/fjernvarme/assets/icon.svg` | Driver-ikon: stregtegning af varmemåler med to rør og display, transparent baggrund |
-| `assets/images/{small,large,xlarge}.png` | App Image: stue med vindue ud til sne, radiator under vinduet, termostat og plante |
-| `drivers/fjernvarme/assets/images/{small,large,xlarge}.png` | Driver Image: varmemåler på hvide baggrund |
+| `assets/images/{small,large,xlarge}.png` | App Image: 3D-render af en stue om vinteren med panelradiator under vinduet, sofa, lampe og termostat |
+| `drivers/fjernvarme/assets/images/{small,large,xlarge}.png` | Driver Image: 3D-render af en varmemåler på to rør, hvid baggrund |
 | `widgets/<id>/preview-{light,dark}.png` | Widget-previews 1024x1024: enkle former uden tekst, transparent baggrund |

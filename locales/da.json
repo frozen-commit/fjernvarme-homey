@@ -1,0 +1,57 @@
+{
+  "widget": {
+    "locale": "da-DK",
+    "loading": "Henter…",
+    "loadFailed": "Kunne ikke hente data",
+    "unknownError": "ukendt fejl",
+    "month": "Måned",
+    "year": "År",
+    "all": "Alt",
+    "monthTitle": "Denne måned",
+    "yearTitle": "År til dato",
+    "allTitle": "Alt fra kundeforholdets start",
+    "tapAgain": "Tryk igen for at se perioden",
+    "days": "__count__ dage",
+    "average": "gns.",
+    "currency": "kr."
+  },
+  "history": {
+    "title": "Forbrugshistorik",
+    "chart": "kWh pr. dag",
+    "empty": "Ingen historik endnu. Kør en sync i appen.",
+    "noTariff": "ingen gyldig takst for perioden",
+    "volumeMissing": "m³-tal mangler",
+    "approx": "ca.",
+    "max": "maks",
+    "fetched": "hentet"
+  },
+  "temperature": {
+    "title": "Returtemperatur",
+    "chart": "Returtemperatur pr. dag",
+    "empty": "Ingen temperaturdata endnu. Kør en sync i appen, så hentes den.",
+    "bonusFee": "__bonus__ med bonus, __fee__ med gebyr",
+    "expected": "forventet",
+    "return": "retur",
+    "forward": "frem",
+    "neutral": "neutral",
+    "bonus": "bonus",
+    "fee": "gebyr"
+  },
+  "now": {
+    "title": "Fjernvarme nu",
+    "empty": "Ingen data endnu. Kør en sync i appen, så hentes tallene.",
+    "return": "Retur",
+    "forward": "Fremløb",
+    "latestDay": "Seneste døgn",
+    "price": "Din pris",
+    "thisMonth": "Denne måned",
+    "balance": "Saldo",
+    "lastSync": "Sidst synkroniseret",
+    "expected": "forventet",
+    "cooling": "afkøling",
+    "noTariff": "ingen gyldig takst",
+    "discount": "rabat",
+    "fee": "gebyr",
+    "volume": "+ m³-bidrag"
+  }
+}

@@ -4,10 +4,9 @@
     <!-- heat meter body -->
     <rect x="170" y="200" width="620" height="440" rx="84"/>
     <!-- display -->
-    <rect x="264" y="282" width="432" height="150" rx="34"/>
-    <!-- impeller dial -->
-    <circle cx="480" cy="528" r="52"/>
-    <path d="M480 528 L516 496"/>
+    <rect x="270" y="296" width="420" height="124" rx="30"/>
+    <!-- reading line under the display -->
+    <path d="M384 530 H576"/>
     <!-- flow and return pipes with couplings -->
     <path d="M316 640 V844"/>
     <path d="M644 640 V844"/>
