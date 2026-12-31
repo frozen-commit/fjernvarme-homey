@@ -54,3 +54,32 @@ test('no expected temperature does not trigger "above expected"', async (t) => {
   await app._evaluateTriggers({ temps: { returnTemp: 35, expectedReturnTemp: null } });
   assert.deepEqual(fired, []);
 });
+
+test('the monthly-cost trigger fires when the temperature is normal', async (t) => {
+  const { app, fired } = await createApp({
+    config: { utilityId: 'struer-energi', monthCostThreshold: 500 },
+  });
+  t.after(() => app.onUninit());
+  // Return temperature inside the neutral band: the old early return skipped the
+  // monthly-cost check on every sync like this one.
+  await app._evaluateTriggers({
+    temps: { returnTemp: 30, expectedReturnTemp: 33 },
+    economy: { costMonth: 900 },
+  });
+  const months = fired.filter(({ id }) => id === 'month_cost_threshold');
+  assert.equal(months.length, 1);
+  assert.equal(months[0].tokens.cost, 900);
+  assert.equal(fired.filter(({ id }) => id === 'return_over_expected').length, 0);
+});
+
+test('the return trigger still fires once when it crosses above expected', async (t) => {
+  const { app, fired } = await createApp();
+  t.after(() => app.onUninit());
+  const over = { temps: { returnTemp: 35, expectedReturnTemp: 33 } };
+  await app._evaluateTriggers(over);
+  await app._evaluateTriggers(over);
+  assert.deepEqual(
+    fired.filter(({ id }) => id === 'return_over_expected').map(({ tokens }) => tokens.difference),
+    [2],
+  );
+});

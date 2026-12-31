@@ -676,16 +676,18 @@ module.exports = class FjernvarmeApp extends Homey.App {
       const wasOver = Boolean(this.homey.settings.get('flagOverExpected'));
       const isOver = actual != null && expected != null && actual > expected;
       this.homey.settings.set('flagOverExpected', isOver);
-      if (!isOver || wasOver) return;
-      const card = this.homey.flow.getTriggerCard('return_over_expected');
-      if (!card) return;
-      await card
-        .trigger({
-          actual: Math.round(actual * 10) / 10,
-          expected: Math.round(expected * 10) / 10,
-          difference: Math.round((actual - expected) * 10) / 10,
-        })
-        .catch(() => {});
+      if (isOver && !wasOver) {
+        const card = this.homey.flow.getTriggerCard('return_over_expected');
+        if (card) {
+          await card
+            .trigger({
+              actual: Math.round(actual * 10) / 10,
+              expected: Math.round(expected * 10) / 10,
+              difference: Math.round((actual - expected) * 10) / 10,
+            })
+            .catch(() => {});
+        }
+      }
     } catch (err) {
       this.error('evaluate triggers', err);
     }

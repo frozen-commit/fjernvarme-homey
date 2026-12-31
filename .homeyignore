@@ -3,6 +3,8 @@ tools/
 store/
 docs/
 .github/
+node_modules/
+README.md
 README-DRIFT.md
 INSTALL-AT-HOME.md
 CHANGELOG.md

@@ -112,6 +112,52 @@ check('app.js: alle flow-kort i app.json er koblet op', () => {
   }
 });
 
+check('SVG-markup: datoer valideres og escapes i alle tre visninger', () => {
+  for (const rel of [
+    'settings/index.html',
+    'widgets/history/public/index.html',
+    'widgets/temperature/public/index.html',
+  ]) {
+    const html = fs.readFileSync(path.join(root, rel), 'utf8');
+    if (!html.includes('function isoDay(')) throw new Error(`${rel}: mangler isoDay()`);
+    if (!html.includes('function esc(')) throw new Error(`${rel}: mangler esc()`);
+    if (!html.includes('esc(point.date)')) throw new Error(`${rel}: data-date escapes ikke`);
+    if (html.includes("data-date=\"' + point.date")) throw new Error(`${rel}: rå dato i markup`);
+  }
+});
+
+check('butiksmateriale: billedstørrelser og gennemsigtige previews', () => {
+  const png = (rel) => {
+    const buf = fs.readFileSync(path.join(root, rel));
+    if (buf.slice(1, 4).toString() !== 'PNG') throw new Error(`${rel}: ikke en PNG`);
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), colorType: buf[25] };
+  };
+  const expected = {
+    'assets/images/small.png': [250, 175],
+    'assets/images/large.png': [500, 350],
+    'assets/images/xlarge.png': [1000, 700],
+    'drivers/fjernvarme/assets/images/small.png': [75, 75],
+    'drivers/fjernvarme/assets/images/large.png': [500, 500],
+    'drivers/fjernvarme/assets/images/xlarge.png': [1000, 1000],
+  };
+  for (const [rel, [w, h]] of Object.entries(expected)) {
+    const img = png(rel);
+    if (img.width !== w || img.height !== h) throw new Error(`${rel}: ${img.width}x${img.height}, forventet ${w}x${h}`);
+  }
+  for (const id of ['history', 'temperature', 'now']) {
+    for (const mode of ['light', 'dark']) {
+      const rel = `widgets/${id}/preview-${mode}.png`;
+      const img = png(rel);
+      if (img.width !== 1024 || img.height !== 1024) throw new Error(`${rel}: ${img.width}x${img.height}, forventet 1024x1024`);
+      if (img.colorType !== 6) throw new Error(`${rel}: ingen alpha-kanal (gennemsigtig baggrund)`);
+    }
+  }
+  for (const rel of ['assets/icon.svg', 'drivers/fjernvarme/assets/icon.svg']) {
+    const svg = fs.readFileSync(path.join(root, rel), 'utf8');
+    if (!svg.includes('viewBox="0 0 960 960"')) throw new Error(`${rel}: viewBox er ikke 960x960`);
+  }
+});
+
 if (failures.length) {
   console.error(`\n${failures.length} fejl`);
   process.exit(1);

@@ -590,6 +590,20 @@
             return String(value);
           }
         }
+
+        /** Only a strict ISO day (2026-11-26) may enter SVG markup. */
+        function isoDay(value) {
+          return /^\d{4}-\d{2}-\d{2}$/.test(String(value == null ? '' : value)) ? String(value) : null;
+        }
+        /** Escape text from the utility's service before it goes into markup. */
+        function esc(value) {
+          return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
         function fmtNum(value, decimals) {
           if (value == null || !Number.isFinite(Number(value))) return '–';
           return Number(value).toLocaleString(lang === 'en' ? 'en-GB' : 'da-DK', {
@@ -994,7 +1008,8 @@
           if (!svg) return;
           const all = (state.snapshot && state.snapshot.history) || [];
           const cutoff = histCutoff(histRange);
-          const points = cutoff ? all.filter((p) => p && p.date && p.date >= cutoff) : all;
+          const usable = all.filter((p) => p && isoDay(p.date));
+          const points = cutoff ? usable.filter((p) => p.date >= cutoff) : usable;
           svg.innerHTML = '';
           if (!points.length) {
             $('histStats').textContent = t('history.empty');
@@ -1015,7 +1030,7 @@
             const y = H - pad - height;
             const caption = fmtDay(point.date) + ': ' + fmtNum(value, 1) + ' kWh';
             markup +=
-              '<g><title>' + caption + '</title><rect class="bar" data-date="' + point.date +
+              '<g><title>' + esc(caption) + '</title><rect class="bar" data-date="' + esc(point.date) +
               '" data-kwh="' + value + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) +
               '" width="' + barWidth.toFixed(1) + '" height="' + height.toFixed(1) +
               '" rx="1" fill="var(--accent)" opacity="0.85"></rect></g>';

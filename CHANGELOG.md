@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4.0
+
+- App Store presentation: the readme is now a short plain-text summary, the
+  description is a single line, the app icon and driver icon are line drawings on
+  a transparent background, the App Image is a warm living room in winter with a
+  radiator under the window, the Driver Image is a heat meter on a white
+  background, and the widget previews are simple shapes without text on a
+  transparent background.
+- Fixed: the "Monthly cost crossed the limit" trigger was skipped on every sync
+  where the return temperature was not above the expected value, because the
+  temperature check returned early. The month-cost trigger is now evaluated on
+  its own.
+- Fixed: dates from the utility's service are validated as `yyyy-mm-dd` and
+  escaped before they are inserted into the chart markup in the settings view and
+  in the history and temperature widgets.
+
 ## 1.3.0
 
 - All 75 E|Forsyning utilities from DKAnord's list are in the picker, not only

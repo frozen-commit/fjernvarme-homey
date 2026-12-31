@@ -86,6 +86,28 @@
         return null;
       }
 
+      /** Only a strict ISO day (2026-11-26) may enter SVG markup. */
+      function isoDay(value) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(String(value == null ? '' : value)) ? String(value) : null;
+      }
+
+      /** Escape text from the utility's service before it goes into markup. */
+      function esc(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /** A number is the only thing allowed into a data attribute. */
+      function numAttr(value) {
+        if (value == null || value === '') return '';
+        const number = Number(value);
+        return Number.isFinite(number) ? String(number) : '';
+      }
+
       function fmtDay(iso) {
         const parts = String(iso || '').split('-');
         return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : String(iso || '');
@@ -114,7 +136,8 @@
       function draw(data) {
         const svg = document.getElementById('chart');
         const cutoff = cutoffFor(range);
-        const visible = cutoff ? points.filter((point) => point.date >= cutoff) : points;
+        const usable = points.filter((point) => point && isoDay(point.date));
+        const visible = cutoff ? usable.filter((point) => point.date >= cutoff) : usable;
 
         if (!visible.length) {
           svg.innerHTML = '';
@@ -148,12 +171,12 @@
           const x = pad + index * slot;
           const y = yFor(point.ret);
           markup +=
-            '<g><title>' + fmtDay(point.date) + ': ' + fmt(point.ret, 1) + ' °C</title>' +
-            '<rect class="bar" data-date="' + point.date + '" data-ret="' + point.ret +
-            '" data-fwd="' + (point.fwd == null ? '' : point.fwd) +
-            '" data-expected="' + (point.expected == null ? '' : point.expected) +
-            '" data-degrees="' + (point.degrees == null ? '' : point.degrees) +
-            '" data-kwh="' + (point.kwh == null ? '' : point.kwh) +
+            '<g><title>' + esc(fmtDay(point.date)) + ': ' + esc(fmt(point.ret, 1)) + ' °C</title>' +
+            '<rect class="bar" data-date="' + esc(point.date) + '" data-ret="' + numAttr(point.ret) +
+            '" data-fwd="' + numAttr(point.fwd) +
+            '" data-expected="' + numAttr(point.expected) +
+            '" data-degrees="' + numAttr(point.degrees) +
+            '" data-kwh="' + numAttr(point.kwh) +
             '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barWidth.toFixed(1) +
             '" height="' + (height - pad - y).toFixed(1) + '" rx="1" fill="' +
             (point.degrees > 0 ? GOOD : point.degrees < 0 ? BAD : 'currentColor') + '"></rect></g>';

@@ -1,6 +1,6 @@
 {
   "id": "dk.fjernvarme",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "sdk": 3,
   "compatibility": ">=12.3.0",
   "name": {
@@ -8,8 +8,8 @@
     "da": "Fjernvarme DK"
   },
   "description": {
-    "en": "District heating from Danish utilities (KMD Min Forsyning 2 and E|Forsyning)",
-    "da": "Fjernvarme fra danske forsyningsselskaber (KMD Min Forsyning 2 og E|Forsyning)"
+    "en": "See what your district heating really costs",
+    "da": "Se hvad din fjernvarme reelt koster"
   },
   "category": "energy",
   "brandColor": "#0F766E",
