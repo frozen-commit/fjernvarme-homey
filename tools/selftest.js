@@ -126,19 +126,42 @@ check('SVG-markup: datoer valideres og escapes i alle tre visninger', () => {
   }
 });
 
-check('locales: samme nøgler på dansk og engelsk, og widgets bruger kun kendte nøgler', () => {
+check('locales: samme nøgler og pladsholdere på dansk og engelsk, og koden bruger kun kendte nøgler', () => {
   const keys = (obj, prefix = '') =>
     Object.entries(obj).flatMap(([key, value]) =>
       typeof value === 'object' ? keys(value, `${prefix}${key}.`) : [`${prefix}${key}`]);
   const read = (lang) => keys(JSON.parse(fs.readFileSync(path.join(root, `locales/${lang}.json`), 'utf8'))).sort();
   const en = read('en');
   if (en.join() !== read('da').join()) throw new Error('locales/en.json og locales/da.json har ikke samme nøgler');
+  const flat = (obj, prefix = '') =>
+    Object.entries(obj).flatMap(([key, value]) =>
+      typeof value === 'object' ? flat(value, `${prefix}${key}.`) : [[`${prefix}${key}`, value]]);
+  const tokensOf = (lang) =>
+    Object.fromEntries(flat(JSON.parse(fs.readFileSync(path.join(root, `locales/${lang}.json`), 'utf8')))
+      .map(([key, text]) => [key, (text.match(/__[a-zA-Z]+__/g) || []).sort().join()]));
+  const [daTokens, enTokens] = [tokensOf('da'), tokensOf('en')];
+  for (const key of en) if (daTokens[key] !== enTokens[key]) throw new Error(`${key}: ikke samme pladsholdere på dansk og engelsk`);
+  const code = ['app.js', 'api.js', ...fs.readdirSync(path.join(root, 'lib')).filter((f) => f.endsWith('.js')).map((f) => `lib/${f}`)];
+  for (const rel of code) {
+    const used = fs.readFileSync(path.join(root, rel), 'utf8').match(/(?<=')(?:status|error|detail|notify)\.[a-zA-Z]+(?=')/g) || [];
+    for (const key of used) if (!en.includes(key)) throw new Error(`${rel}: ukendt nøgle ${key}`);
+  }
   for (const id of ['history', 'temperature', 'now']) {
     const rel = `widgets/${id}/public/index.html`;
     const html = fs.readFileSync(path.join(root, rel), 'utf8');
     const used = html.match(/\b(?:widget|history|temperature|now)\.[a-zA-Z]+(?=['"])/g) || [];
     if (!used.length) throw new Error(`${rel}: bruger ingen oversættelser`);
     for (const key of used) if (!en.includes(key)) throw new Error(`${rel}: ukendt nøgle ${key}`);
+    // The fallback texts in the widget must stay the same as in locales/en.json.
+    const texts = JSON.parse(fs.readFileSync(path.join(root, 'locales/en.json'), 'utf8'));
+    const english = (key) => key.split('.').reduce((node, part) => node[part], texts);
+    const fallback = [
+      ...html.matchAll(/^ {8}'([a-z]+\.[a-zA-Z]+)': '(.*)',$/gm),
+      ...html.matchAll(/data-t="([^"]+)"[^>]*>([^<]*)</g),
+      ...html.matchAll(/data-t-title="([^"]+)" title="([^"]*)"/g),
+    ];
+    if (!fallback.length) throw new Error(`${rel}: ingen engelsk standardtekst`);
+    for (const [, key, text] of fallback) if (text !== english(key)) throw new Error(`${rel}: ${key} er ikke som i locales/en.json`);
   }
 });
 

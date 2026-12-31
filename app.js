@@ -12,6 +12,7 @@ const { byId } = require('./lib/utilities');
 const { historyWindow } = require('./lib/history');
 const { toNumber } = require('./lib/tariffs');
 const { framesToDataUris } = require('./lib/qr');
+const { translate, describe, messageOf, localized } = require('./lib/messages');
 
 const DEFAULT_CONFIG = {
   utilityId: 'struer',
@@ -48,13 +49,15 @@ module.exports = class FjernvarmeApp extends Homey.App {
     this._migrateSettings();
     this.config = { ...DEFAULT_CONFIG, ...(this.homey.settings.get('config') || {}) };
     this.snapshot = this.homey.settings.get('snapshot') || null;
-    this.status = this.homey.settings.get('status') || { state: 'idle', message: '' };
+    this.status = this._storedStatus();
     // A stale auth_required/error from an earlier attempt must not hide the fact
     // that we already have data; report it as ok with the data's timestamp.
     const staleStates = ['auth_required', 'error', 'awaiting_mitid', 'syncing'];
-    if (this.snapshot && this.snapshot.fetchedAt && staleStates.includes(this.status.state) && !this._login) {
-      this.status = { state: 'ok', message: 'Data fra ' + this.snapshot.fetchedAt, at: this.snapshot.fetchedAt };
-      this.homey.settings.set('status', this.status);
+    // Versions up to 1.4.0 stored a Danish text without a key, so replace that as well.
+    const untranslated = this.status.state === 'ok' && !this.status.messageKey;
+    if (this.snapshot && this.snapshot.fetchedAt && (staleStates.includes(this.status.state) || untranslated) && !this._login) {
+      const { fetchedAt } = this.snapshot;
+      this._setStatus({ state: 'ok', messageKey: 'status.dataFrom', tokens: { date: fetchedAt }, at: fetchedAt });
     }
     this._syncing = false;
     this._resetAuto();
@@ -102,7 +105,10 @@ module.exports = class FjernvarmeApp extends Homey.App {
 
   _registerFlowCards() {
     this.homey.flow.getActionCard('sync_now').registerRunListener(async () => {
-      await this.beginSync({ reason: 'flow' });
+      // Homey shows the message of an error on the flow card.
+      await this.beginSync({ reason: 'flow' }).catch((err) => {
+        throw new Error(describe(this.language, err));
+      });
       return true;
     });
 
@@ -185,8 +191,21 @@ module.exports = class FjernvarmeApp extends Homey.App {
     return this.config;
   }
 
+  _storedStatus() {
+    const stored = this.homey.settings.get('status') || { state: 'idle', message: '' };
+    // Versions up to 1.4.0 stored "login cancelled" in Danish only; it says nothing new.
+    return stored.state === 'idle' && !stored.messageKey ? { ...stored, message: '' } : stored;
+  }
+
+  /** The language of the Homey: Danish texts for 'da', English for all others. */
+  get language() {
+    const { i18n } = this.homey;
+    return i18n ? i18n.getLanguage() : 'da';
+  }
+
   _setStatus(status) {
-    this.status = { ...status, updatedAt: new Date().toISOString() };
+    // The key is what counts: the settings view can use another language than the Homey.
+    this.status = { ...status, message: describe(this.language, status), updatedAt: new Date().toISOString() };
     this.homey.settings.set('status', this.status);
   }
 
@@ -233,9 +252,9 @@ module.exports = class FjernvarmeApp extends Homey.App {
    * "M2 verification failed".
    */
   async startLogin(options = {}) {
-    if (this.usesEforsyning) throw new Error('Værket bruger E|Forsyning med webpinkode, ikke MitID');
-    if (!this.config.mitidUserId) throw new Error('MitID Bruger-ID mangler i indstillingerne');
-    if (this._syncing) throw new Error('En synkronisering kører allerede');
+    if (this.usesEforsyning) throw localized('error.usesPin');
+    if (!this.config.mitidUserId) throw localized('error.noMitidUser');
+    if (this._syncing) throw localized('error.syncRunning');
     // A "force everything" sync re-reads the whole history instead of only the
     // days since the previous fetch.
     if (options && options.full) this._forceFull = true;
@@ -255,9 +274,9 @@ module.exports = class FjernvarmeApp extends Homey.App {
     this._loginRun += 1;
     const run = this._loginRun;
     const assertCurrent = () => {
-      if (run !== this._loginRun) throw new Error('MitID-login afbrudt');
+      if (run !== this._loginRun) throw localized('status.cancelled');
     };
-    this._setStatus({ state: 'syncing', message: 'Starter MitID-login…' });
+    this._setStatus({ state: 'syncing', messageKey: 'status.starting' });
     try {
       const login = await this._resolveLogin();
       assertCurrent();
@@ -279,7 +298,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
     }
     this._pollErrors = 0;
     this._pollDeadline = Date.now() + POLL_TIMEOUT_MS;
-    this._setStatus({ state: 'awaiting_mitid', message: 'Åbn MitID-appen og godkend' });
+    this._setStatus({ state: 'awaiting_mitid', messageKey: 'status.openApp' });
     this._schedulePoll(this._login);
     return this.loginState;
   }
@@ -298,8 +317,8 @@ module.exports = class FjernvarmeApp extends Homey.App {
   async _failLogin(err) {
     this.error('MitID-login fejlede', err);
     this._clearLogin();
-    this._setStatus({ state: 'error', message: err.message });
-    await this._triggerFailed(err.message);
+    this._setStatus({ state: 'error', ...messageOf(err) });
+    await this._triggerFailed(err);
   }
 
   /** The next poll is planned when the previous one is done, so answers cannot overtake each other. */
@@ -326,7 +345,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
 
   async _pollOnce(session) {
     if (this._login !== session) return;
-    if (Date.now() > this._pollDeadline) throw new Error('MitID-login timede ud efter 5 minutter');
+    if (Date.now() > this._pollDeadline) throw localized('error.loginTimeout');
     let result;
     try {
       result = await session.poll();
@@ -341,23 +360,23 @@ module.exports = class FjernvarmeApp extends Homey.App {
     }
     if (this._login !== session) return;
     if (result.status === 'otp') {
-      this._setStatus({ state: 'awaiting_mitid', message: `Tast koden ${result.otp} i MitID-appen` });
+      this._setStatus({ state: 'awaiting_mitid', messageKey: 'status.enterCode', tokens: { code: result.otp } });
       if (this._otpNotified !== result.otp) {
         this._otpNotified = result.otp;
         if (this.config.notifyOtp) await this._notifyOtp(result.otp).catch((e) => this.error('notify', e));
       }
     } else if (result.status === 'qr') {
       this._qrSvgs = framesToDataUris(result.qrFrames || []);
-      this._setStatus({ state: 'awaiting_mitid', message: 'Scan QR-koden med MitID-appen' });
+      this._setStatus({ state: 'awaiting_mitid', messageKey: 'status.scanQr' });
     } else if (result.status === 'verified') {
       this._qrSvgs = null;
-      this._setStatus({ state: 'awaiting_mitid', message: 'Godkend login i MitID-appen' });
+      this._setStatus({ state: 'awaiting_mitid', messageKey: 'status.approve' });
     } else if (result.status === 'approved') {
       this._qrSvgs = null;
       // Reports its own errors: status, flow trigger and cleared login.
       await this.completeLoginAndSync().catch((err) => this.error('sync efter MitID fejlede', err));
     } else {
-      this._setStatus({ state: 'awaiting_mitid', message: 'Venter på MitID-appen…' });
+      this._setStatus({ state: 'awaiting_mitid', messageKey: 'status.waiting' });
     }
   }
 
@@ -375,7 +394,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
     }
     await this.homey.notifications
       .createNotification({
-        excerpt: `MitID-kode ${otp}: tast koden i MitID-appen for at hente fjernvarmedata`,
+        excerpt: translate(this.language, 'notify.otp', { code: otp }),
       })
       .catch((err) => this.error('notification fejlede', err));
   }
@@ -411,9 +430,9 @@ module.exports = class FjernvarmeApp extends Homey.App {
   /** Complete the approved login and run one sync. */
   async completeLoginAndSync() {
     const session = this._login;
-    if (!session) throw new Error('Ingen aktiv MitID-session');
-    if (this._syncing) throw new Error('En synkronisering kører allerede');
-    if (session.stage === 'waiting') throw new Error('MitID er ikke godkendt endnu');
+    if (!session) throw localized('error.noMitidSession');
+    if (this._syncing) throw localized('error.syncRunning');
+    if (session.stage === 'waiting') throw localized('error.notApproved');
     this._stopPolling();
     this._syncing = true;
     try {
@@ -443,7 +462,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
     // Once approved, the sync finishes by itself and reports its own result.
     if (this._syncing) return this.loginState;
     this._clearLogin();
-    this._setStatus({ state: 'idle', message: 'MitID-login afbrudt' });
+    this._setStatus({ state: 'idle', messageKey: 'status.cancelled' });
     return { active: false };
   }
 
@@ -474,7 +493,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
 
   /** Save the login. An empty field keeps what is stored. */
   saveEforsyning({ user, pin, installation } = {}) {
-    if (!this.usesEforsyning) throw new Error('Det valgte værk bruger ikke E|Forsyning');
+    if (!this.usesEforsyning) throw localized('error.notEforsyning');
     const old = this._credentials() || {};
     const next = {
       utilityId: this.config.utilityId,
@@ -482,9 +501,9 @@ module.exports = class FjernvarmeApp extends Homey.App {
       pin: String(pin || '') || old.pin,
       installation: installation == null ? old.installation || '' : String(installation),
     };
-    if (!next.user || !next.pin) throw new Error('Udfyld både forbrugernummer og webpinkode');
+    if (!next.user || !next.pin) throw localized('error.fillBoth');
     if (next.user !== old.user) {
-      if (!pin) throw new Error('Skriv også webpinkoden, når du skifter forbrugernummer');
+      if (!pin) throw localized('error.pinToo');
       next.installation = '';
       this.homey.settings.unset('eforsyningInstallations');
     }
@@ -499,14 +518,14 @@ module.exports = class FjernvarmeApp extends Homey.App {
   }
 
   async syncEforsyning({ reason = 'manual' } = {}) {
-    if (this._syncing) throw new Error('En synkronisering kører allerede');
+    if (this._syncing) throw localized('error.syncRunning');
     const credentials = this._credentials();
-    if (!credentials) throw new Error('Forbrugernummer og webpinkode mangler i indstillingerne');
+    if (!credentials) throw localized('error.noPinLogin');
     this._syncing = true;
     const origin = this._origin(credentials);
     // Saved again or deleted while the sync runs: its answer is about an old login.
     const current = () => this._credentials() && this._origin(this._credentials()) === origin;
-    this._setStatus({ state: 'syncing', message: 'Henter data fra E|Forsyning…' });
+    this._setStatus({ state: 'syncing', messageKey: 'status.fetchingEforsyning' });
     try {
       const { snapshot, server, installations } = await runEforsyningSync({
         config: this.config,
@@ -516,7 +535,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
         history: this._storedHistory(origin),
         log: (...args) => this.log(...args),
       });
-      if (!current()) throw new Error('Login blev ændret under synkroniseringen. Prøv igen');
+      if (!current()) throw localized('error.loginChanged');
       this.homey.settings.set('eforsyningServer', server);
       this.homey.settings.set('eforsyningInstallations', installations);
       this._resetAuto();
@@ -526,9 +545,9 @@ module.exports = class FjernvarmeApp extends Homey.App {
       if (err.installations && current()) this.homey.settings.set('eforsyningInstallations', err.installations);
       const repeated = reason === 'auto' && this._auto.failures > 0;
       this._autoFailed(err);
-      this._setStatus({ state: 'error', message: err.message });
+      this._setStatus({ state: 'error', ...messageOf(err) });
       // A server that is down for a day must not start the user's flow every hour.
-      if (!repeated) await this._triggerFailed(err.message);
+      if (!repeated) await this._triggerFailed(err);
       throw err;
     } finally {
       this._syncing = false;
@@ -576,8 +595,8 @@ module.exports = class FjernvarmeApp extends Homey.App {
   /** Used by the Flow action card and the settings "start" button. */
   async beginSync({ reason = 'manual' } = {}) {
     if (this.usesEforsyning) {
-      if (this._syncing) throw new Error('En synkronisering kører allerede');
-      if (!this._credentials()) throw new Error('Forbrugernummer og webpinkode mangler i indstillingerne');
+      if (this._syncing) throw localized('error.syncRunning');
+      if (!this._credentials()) throw localized('error.noPinLogin');
       // Not awaited: a flow card has to answer within seconds. Errors go to the status and the "Sync failed" card.
       this.syncEforsyning({ reason }).catch(() => {});
       return { active: false };
@@ -599,7 +618,7 @@ module.exports = class FjernvarmeApp extends Homey.App {
       this.homey.settings.set('historyFetchedAt', snapshot.fetchedAt);
       this._forceFull = false;
     }
-    this._setStatus({ state: 'ok', message: `Synkroniseret (${how})`, at: snapshot.fetchedAt });
+    this._setStatus({ state: 'ok', messageKey: 'status.synced', tokens: { source: how }, at: snapshot.fetchedAt });
     await this._publish(snapshot);
     return snapshot;
   }
@@ -615,12 +634,12 @@ module.exports = class FjernvarmeApp extends Homey.App {
   /** Sync using the stored identity cookie (only works if KMD ever allows SSO). */
   async syncNow({ reason = 'manual', full = false } = {}) {
     if (this.usesEforsyning) return this.syncEforsyning({ reason });
-    if (this._syncing) throw new Error('En synkronisering kører allerede');
+    if (this._syncing) throw localized('error.syncRunning');
     if (full) this._forceFull = true;
     const jar = this.getJar();
-    if (jar.isEmpty()) throw new AuthRequiredError('Ingen session: brug MitID-login');
+    if (jar.isEmpty()) throw localized('error.useMitid', {}, AuthRequiredError);
     this._syncing = true;
-    this._setStatus({ state: 'syncing', message: 'Henter data fra KMD…' });
+    this._setStatus({ state: 'syncing', messageKey: 'status.fetchingKmd' });
     try {
       const login = await this._resolveLogin();
       const origin = this._origin();
@@ -636,8 +655,8 @@ module.exports = class FjernvarmeApp extends Homey.App {
       return await this._store(snapshot, reason, origin);
     } catch (err) {
       const state = err instanceof AuthRequiredError ? 'auth_required' : 'error';
-      this._setStatus({ state, message: err.message, at: new Date().toISOString() });
-      await this._triggerFailed(err.message);
+      this._setStatus({ state, ...messageOf(err), at: new Date().toISOString() });
+      await this._triggerFailed(err);
       throw err;
     } finally {
       this._syncing = false;
@@ -733,10 +752,10 @@ module.exports = class FjernvarmeApp extends Homey.App {
       .catch(() => {});
   }
 
-  async _triggerFailed(message) {
+  async _triggerFailed(err) {
     const card = this.homey.flow.getTriggerCard('sync_failed');
     if (card) {
-      await card.trigger({ error: String(message || 'ukendt fejl') }).catch(() => {});
+      await card.trigger({ error: describe(this.language, err) || translate(this.language, 'widget.unknownError') }).catch(() => {});
     }
   }
 };

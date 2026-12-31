@@ -3,6 +3,7 @@
 const { CookieJar } = require('./lib/http');
 const { AuthRequiredError } = require('./lib/auth');
 const { danishDate, pricedHistory, rateFor, tariffFor, toNumber } = require('./lib/tariffs');
+const { describe, localized } = require('./lib/messages');
 
 const IDENTITY_HOST = 'easy-energy-identity.kmd.dk';
 const PORTAL_HOST = 'minforsyning-2.kmd.dk';
@@ -29,6 +30,11 @@ function parseCookieBlob(text) {
     if (name && !/\s/.test(name)) out[name] = line.slice(eq + 1).trim();
   }
   return out;
+}
+
+/** Text for the settings view, in the language picked there or else the Homey's. */
+function message(homey, source) {
+  return describe(homey.app.config.uiLang || homey.app.language, source);
 }
 
 function summariseCookies(jar) {
@@ -80,7 +86,7 @@ module.exports = {
     const jar = app.getJar();
     return {
       config: app.config,
-      status: app.status,
+      status: { ...app.status, message: message(homey, app.status) },
       lastSyncAt: homey.settings.get('lastSyncAt') || null,
       historyFetchedAt: homey.settings.get('historyFetchedAt') || null,
       session: { present: !jar.isEmpty(), hosts: summariseCookies(jar) },
@@ -121,7 +127,7 @@ module.exports = {
       const state = await homey.app.startLogin({ full: Boolean(body && body.full) });
       return { ok: true, ...state };
     } catch (err) {
-      return { ok: false, error: err.message };
+      return { ok: false, error: message(homey, err) };
     }
   },
 
@@ -130,7 +136,7 @@ module.exports = {
     try {
       return { ok: true, ...homey.app.loginState };
     } catch (err) {
-      return { ok: false, error: err.message };
+      return { ok: false, error: message(homey, err) };
     }
   },
 
@@ -140,7 +146,7 @@ module.exports = {
       const snapshot = await homey.app.completeLoginAndSync();
       return { ok: true, snapshot };
     } catch (err) {
-      return { ok: false, error: err.message };
+      return { ok: false, error: message(homey, err) };
     }
   },
 
@@ -152,7 +158,7 @@ module.exports = {
       await homey.app.beginSync({ reason: 'settings' });
       return { ok: true };
     } catch (err) {
-      return { ok: false, error: err.message };
+      return { ok: false, error: message(homey, err) };
     }
   },
 
@@ -173,7 +179,7 @@ module.exports = {
       const snapshot = await homey.app.syncNow({ reason: 'settings', full: Boolean(body && body.full) });
       return { ok: true, snapshot };
     } catch (err) {
-      return { ok: false, error: err.message };
+      return { ok: false, error: message(homey, err) };
     }
   },
 
@@ -182,7 +188,7 @@ module.exports = {
     const text = body && (body.cookies || body.cookie);
     const host = (body && body.host) || IDENTITY_HOST;
     const pairs = parseCookieBlob(text);
-    if (!Object.keys(pairs).length) throw new Error('Kunne ikke læse nogen cookies fra teksten');
+    if (!Object.keys(pairs).length) throw new Error(message(homey, localized('error.noCookies')));
     const jar = new CookieJar(null);
     const cookieString = Object.entries(pairs)
       .map(([k, v]) => `${k}=${v}`)
@@ -203,7 +209,7 @@ module.exports = {
   async testSession({ homey }) {
     const app = homey.app;
     const jar = app.getJar();
-    if (jar.isEmpty()) return { ok: false, error: 'Ingen session gemt endnu' };
+    if (jar.isEmpty()) return { ok: false, error: message(homey, localized('error.noSavedSession')) };
     const { getAccessToken } = require('./lib/auth');
     const { HttpClient } = require('./lib/http');
     const { KmdClient } = require('./lib/kmd');
@@ -221,7 +227,7 @@ module.exports = {
         units: meters.map((m) => (m.Units || []).map((u) => u && u.Name).filter(Boolean)),
       };
     } catch (err) {
-      return { ok: false, error: err.message, code: err instanceof AuthRequiredError ? 'AUTH_REQUIRED' : undefined };
+      return { ok: false, error: message(homey, err), code: err instanceof AuthRequiredError ? 'AUTH_REQUIRED' : undefined };
     }
   },
 };

@@ -8,11 +8,11 @@
   </head>
   <body class="homey-widget">
     <div class="head">
-      <div class="stats homey-text-small-light" id="stats" data-t="widget.loading"></div>
+      <div class="stats homey-text-small-light" id="stats" data-t="widget.loading">Loading…</div>
       <div class="ranges">
-        <button class="range" type="button" data-range="mtd" data-t="widget.month" data-t-title="widget.monthTitle"></button>
-        <button class="range" type="button" data-range="ytd" data-t="widget.year" data-t-title="widget.yearTitle"></button>
-        <button class="range" type="button" data-range="all" data-t="widget.all" data-t-title="widget.allTitle"></button>
+        <button class="range" type="button" data-range="mtd" data-t="widget.month" data-t-title="widget.monthTitle" title="This month">Month</button>
+        <button class="range" type="button" data-range="ytd" data-t="widget.year" data-t-title="widget.yearTitle" title="Year to date">Year</button>
+        <button class="range" type="button" data-range="all" data-t="widget.all" data-t-title="widget.allTitle" title="Everything since the start of the customer relationship">All</button>
       </div>
     </div>
     <div class="chart-wrap">
@@ -57,17 +57,47 @@
       const GOOD = 'var(--homey-color-green, #17a673)';
       const BAD = 'var(--homey-color-red, #e0405b)';
 
-      /** Text in the user's Homey language, from locales/<language>.json. */
+      // Used when the Homey has no translation to give. Same texts as locales/en.json.
+      const ENGLISH = {
+        'temperature.bonus': 'bonus',
+        'temperature.chart': 'Return temperature per day',
+        'temperature.empty': 'No temperature data yet. Run a sync in the app to fetch it.',
+        'temperature.expected': 'expected',
+        'temperature.fee': 'fee',
+        'temperature.forward': 'flow',
+        'temperature.neutral': 'neutral',
+        'temperature.return': 'return',
+        'temperature.withBonus': '__count__ with bonus',
+        'temperature.withFee': '__count__ with fee',
+        'widget.average': 'avg.',
+        'widget.days': '__count__ days',
+        'widget.loadFailed': 'Could not load the data',
+        'widget.tapAgain': 'Tap again to see the period',
+      };
+
+      /** Text in the user's Homey language, from locales/<language>.json, or else in English. */
       function t(key, tokens) {
-        return (HomeyApi && HomeyApi.__(key, tokens)) || key;
+        const own = HomeyApi && typeof HomeyApi.__ === 'function' ? HomeyApi.__(key, tokens) : null;
+        if (own && own !== key) return own;
+        return (ENGLISH[key] || key).replace(/__([a-z]+)__/g, (match, name) => (tokens || {})[name] ?? match);
       }
 
+      /** The markup is in English and is only replaced by a text that exists. */
       function translatePage() {
-        if (/^[a-z]{2}-[A-Z]{2}$/.test(t('widget.locale'))) locale = t('widget.locale');
+        const found = t('widget.locale');
+        if (/^[a-z]{2}-[A-Z]{2}$/.test(found)) locale = found;
         document.documentElement.lang = locale.slice(0, 2);
-        document.title = t('temperature.title');
-        for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.getAttribute('data-t'));
-        for (const el of document.querySelectorAll('[data-t-title]')) el.title = t(el.getAttribute('data-t-title'));
+        const put = (key, set) => {
+          const text = t(key);
+          if (text !== key) set(text);
+        };
+        put('temperature.title', (text) => { document.title = text; });
+        for (const el of document.querySelectorAll('[data-t]')) {
+          put(el.getAttribute('data-t'), (text) => { el.textContent = text; });
+        }
+        for (const el of document.querySelectorAll('[data-t-title]')) {
+          put(el.getAttribute('data-t-title'), (text) => { el.title = text; });
+        }
         document.getElementById('chart').setAttribute('aria-label', t('temperature.chart'));
       }
 
@@ -221,9 +251,14 @@
 
         svg.innerHTML = markup;
 
+        // Only the sides that have days: "0 with fee" reads like an error.
+        const outside = [
+          better ? t('temperature.withBonus', { count: better }) : '',
+          worse ? t('temperature.withFee', { count: worse }) : '',
+        ].filter(Boolean).join(', ');
         baseStats =
           t('widget.days', { count: visible.length }) + ' · ' + t('widget.average') + ' ' + fmt(average, 1) + ' °C' +
-          (better + worse ? ' · ' + t('temperature.bonusFee', { bonus: better, fee: worse }) : '');
+          (outside ? ' · ' + outside : '');
         document.getElementById('stats').textContent = baseStats;
         baseCaption =
           fmtDay(visible[0].date) + ' – ' + fmtDay(visible[visible.length - 1].date) +

@@ -883,6 +883,7 @@
           applyLanguage(next);
           try {
             await post('/saveConfig', { uiLang: next });
+            await load(); // the status text comes from the app in the chosen language
           } catch (err) {
             /* language is cosmetic; ignore save errors */
           }

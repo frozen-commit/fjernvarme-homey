@@ -53,7 +53,7 @@ readme-teksten ligger i `README.txt` (engelsk) og `README.da.txt` (dansk) i bund
 | Support | `https://github.com/frozen-commit/fjernvarme-homey/issues` |
 | Source / hjemmeside | `https://github.com/frozen-commit/fjernvarme-homey` |
 | Privatlivspolitik | `https://github.com/frozen-commit/fjernvarme-homey/blob/main/PRIVACY.md` |
-| Changelog | Kopier fra `CHANGELOG.md` (afsnittet 1.4.0) |
+| Changelog | Kopier fra `CHANGELOG.md` (afsnittet for den version, der udgives) |
 | Screenshots | `store/screenshots/widget-history.png`, `widget-temperature.png`, `widget-now.png`, `settings.png` |
 
 ## Bemærkninger til review

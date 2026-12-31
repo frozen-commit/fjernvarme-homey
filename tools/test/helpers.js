@@ -30,13 +30,14 @@ function loadApp() {
 }
 
 /** An initialised app with in-memory settings; `fired` collects flow triggers. */
-async function createApp(settings = {}) {
+async function createApp(settings = {}, { language = 'da' } = {}) {
   const App = loadApp();
   const app = new App();
   const store = { config: { mitidUserId: 'test', utilityId: 'struer-energi' }, ...settings };
   const fired = [];
   const card = () => ({ registerRunListener() {} });
   app.homey = {
+    i18n: { getLanguage: () => language },
     settings: {
       get: (key) => (key in store ? store[key] : null),
       set: (key, value) => {
