@@ -4,6 +4,8 @@
 
 - The three widgets follow the language of the Homey: Danish, and English for all
   other languages. They were in Danish only.
+- The settings view starts in the language of the Homey too. A language picked in the
+  settings still wins. It always started in Danish.
 - App Store text: the readme said that you log in once with MitID. At KMD utilities
   each update needs a MitID approval, and the readme now says so.
 - New App Image (a living room in winter with a radiator under the window) and Driver
