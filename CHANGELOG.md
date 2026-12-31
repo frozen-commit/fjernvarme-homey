@@ -12,7 +12,7 @@
 - The temperature widget no longer shows "0 with fee" or "0 with bonus".
 - App Store text: the readme said that you log in once with MitID. At KMD utilities
   each update needs a MitID approval, and the readme now says so.
-- New App Image (a radiator under a window in a living room, by Muharrem Alper on
+- New App Image (a radiator under a window in a living room, by Image Hunter on
   Pexels) and Driver Image (a heat meter on two pipes).
 - The dial in the driver icon was drawn as a filled disc; it is now a line.
 - The preview of the temperature widget had red and green swapped.

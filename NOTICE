@@ -37,11 +37,12 @@ Third-party components and prior work
    - https://github.com/kazuhikoarase/qrcode-generator
 
 5. Icons and images
-   - App Image (assets/images/ and tools/artwork/app-image.jpg): "Radiator in a
-     Living Room" by Muharrem Alper on Pexels, cropped. Used under the Pexels
-     License (https://www.pexels.com/license/); not covered by this project's
+   - App Image (assets/images/ and tools/artwork/app-image.jpg): "Room with a
+     Wooden Floor and a Desk in the Corner" by Image Hunter (Oleg Magni) on
+     Pexels, cropped. Used under the Pexels License
+     (https://www.pexels.com/license/); not covered by this project's
      MIT License.
-     https://www.pexels.com/photo/radiator-in-a-living-room-15571823/
+     https://www.pexels.com/photo/room-with-a-wooden-floor-and-a-desk-in-the-corner-26747989/
    - The Driver Image, icons and widget previews were made for this project. The
      Driver Image is a 3D render, not a photo of a real product. Its scene and the
      widget preview sources are in tools/artwork/.

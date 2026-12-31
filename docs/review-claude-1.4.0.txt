@@ -65,7 +65,7 @@ Afvisningen af Build 8 og hvor hvert punkt skal findes
    Tjek: assets/images/small.png (250x175), large.png (500x350), xlarge.png
    (1000x700), og kilden tools/artwork/app-image.jpg (fra Pexels, kilde og licens
    står i NOTICE). Se på billedet: det skal vise en stue med en radiator under et
-   vindue, et gardin, en potteplante og et hjørne af en sofa.
+   vindue, gardiner, trægulv og et hjørne af et skrivebord.
 
 9. Widget-previews indeholdt tekst. Krav (1.10): ingen tekst i previews.
    Tjek: widgets/history/preview-light.png, preview-dark.png,

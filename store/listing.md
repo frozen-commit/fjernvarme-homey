@@ -79,6 +79,6 @@ Image er et 3D-render fra Blender (`driver_image.py`). Widget-previews laves med
 | --- | --- |
 | `assets/icon.svg` | App-ikon: stregtegning af panelradiator med varmebuer, transparent baggrund |
 | `drivers/fjernvarme/assets/icon.svg` | Driver-ikon: stregtegning af varmemåler med to rør og display, transparent baggrund |
-| `assets/images/{small,large,xlarge}.png` | App Image: stue med radiator under vinduet, gardin, plante og sofa (Muharrem Alper, Pexels) |
+| `assets/images/{small,large,xlarge}.png` | App Image: stue med radiator under vinduet, gardiner og trægulv (Image Hunter, Pexels) |
 | `drivers/fjernvarme/assets/images/{small,large,xlarge}.png` | Driver Image: 3D-render af en varmemåler på to rør, hvid baggrund |
 | `widgets/<id>/preview-{light,dark}.png` | Widget-previews 1024x1024: enkle former uden tekst, transparent baggrund |

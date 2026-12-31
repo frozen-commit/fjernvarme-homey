@@ -298,8 +298,8 @@ python3 tools/release.py 1.3.0            # bump version + build ../fjernvarme-h
 homey app validate
 ```
 
-The App Image is a picture from Pexels, `tools/artwork/app-image.jpg`, cropped from the original.
-Its source and licence are in [NOTICE](NOTICE). `render_pngs.js` makes the three store sizes from it.
+The App Image is a picture from Pexels, `tools/artwork/app-image.jpg`, cropped from the original
+(5760x3840, the 2760x1932 area from x 3000, y 1560) and scaled to 2000x1400. Its source and licence are in [NOTICE](NOTICE). `render_pngs.js` makes the three store sizes from it.
 
 Layout:
 
