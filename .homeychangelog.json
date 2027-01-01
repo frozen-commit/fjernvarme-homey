@@ -30,5 +30,9 @@
   "1.4.1": {
     "en": "The widgets, the settings view, the status messages, errors and the MitID code notification now follow the language of the Homey, so the error text in the \"Sync failed\" flow card is English on Homeys that are not Danish. New App Image and Driver Image, a line instead of a filled disc in the driver icon, and the preview of the temperature widget now shows red above and green below the expected value.",
     "da": "Widgets, indstillingssiden, statusbeskeder, fejl og MitID-kodenotifikationen følger nu Homeys sprog, så fejlteksten i flow-kortet \"Synkronisering fejlede\" er engelsk på Homeys, der ikke er danske. Nyt App Image og Driver Image, en streg i stedet for en fyldt skive i driver-ikonet, og previewet til temperatur-widgetten viser nu rødt over og grønt under den forventede værdi."
+  },
+  "1.5.0": {
+    "en": "New utility FD Hvidovre (E|Forsyning), tariffs with different rates for bonus and fee, and 2027 tariffs for 38 utilities. The settings show both rates and say when the limits are missing. Text, widgets and errors follow the language of the Homey. New App Image and Driver Image.",
+    "da": "Nyt værk: FD Hvidovre (E|Forsyning), takster med forskellig sats for bonus og gebyr, og 2027-takster for 38 værker. Indstillingerne viser begge satser og siger til, når grænserne mangler. Tekst, widgets og fejl følger Homeys sprog. Nye App Image og Driver Image."
   }
 }

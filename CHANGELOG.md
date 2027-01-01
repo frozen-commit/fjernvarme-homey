@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0
 
 - 38 værker har fået deres 2027-takst: pris pr. kWh, m³-pris og faste bidrag. 19 af dem har
   også afkølingsmotivation for 2027, enten med faste grænser eller med en kurve pr.
@@ -15,7 +15,6 @@
 - Indstillingerne viser "forventet retur afhænger af fremløbet" og tomme felter for Bonus
   under og Gebyr over, når taksten har en kurve pr. fremløbstemperatur. Før blev der vist et
   fast tal, der kun passede ved én fremløbstemperatur.
-
 - Nyt værk: FD Hvidovre (E|Forsyning) med takster for 2026 og 2027. Det vises som "ikke
   afprøvet endnu", indtil appen har hentet data derfra. Værkets neutrale område er en
   afkøling på 25-35 °C, så den forventede retur vises som fremløbet minus 30 °C og ikke
@@ -25,11 +24,13 @@
 - Det giver bonus og gebyr for første gang hos Fors i Roskilde og Trustrup-Lyngby
   Varmeværk. "Din pris", historikken og udgiften pr. dag, måned og år ændrer sig der, og
   månedsgrænsen kan blive nået tidligere eller senere.
-  Hos Fors gælder det dage i 2026, fordi appen ikke har en takst for 2027 endnu.
 - Ans Kraftvarmeværk, Skive Fjernvarme, Sønderborg Varme og Hvide Sande Fjernvarme har nu
   også begge satser. Grænserne for bonus og gebyr mangler i takstdata, så beløbet
   beregnes først, når du selv skriver grænserne i indstillingerne.
 - Indstillingerne viser begge satser og siger til, når grænserne mangler.
+- De tre widgets, indstillingerne, statusbeskederne og fejlene følger nu Homeys sprog, dansk
+  på dansk og engelsk ellers. Det kom i 1.4.1-buildet, som ikke blev frigivet.
+- Nye App Image og Driver Image. Temperatur-widgettens preview havde rød og grøn byttet om.
 
 ## 1.4.1
 
