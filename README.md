@@ -128,14 +128,27 @@ nearest tariff. Add a new year as another entry and leave the old one in place.
 | `motivationDkkPerKwhPerK` | DKK per kWh per °C, the same rate for bonus and fee. `null` = no amount is calculated |
 | `motivationPctPerK` | Optional, instead of the field above: percent of the heat price per °C. It follows the price of the day, also one the user entered |
 | `motivationMaxPct` | Optional: the most the percentage bonus or fee can be, in percent of the heat price |
+| `motivationBonusPctPerK`, `motivationPenaltyPctPerK` | Optional, instead of the percentage above: percent of the heat price per °C when the bonus and the fee have different rates |
+| `motivationBonusMaxPct`, `motivationPenaltyMaxPct` | Goes with the two fields above: the most each side can be, in percent of the heat price. `null` = the tariff states no maximum |
+| `motivationBonusDkkPerKwhPerK`, `motivationPenaltyDkkPerKwhPerK` | The same as two amounts in DKK per kWh per °C |
 | `bonusTemp` | Bonus below this return temperature. `0` or `null` = no bonus |
 | `penaltyTemp` | Fee above this return temperature. `null` = no fee |
 | `neutralCurve` | Optional, `[[flow, return], ...]` with at least two points: the middle of the band for each flow temperature, or the fee limit when there is no bonus. The band keeps its width, `penaltyTemp - bonusTemp` |
+| `ignoreMeasuredExpected` | Optional, `true` when the band is a cooling (flow minus return) and not a return temperature: the curve decides, not the expected return temperature E\|Forsyning sends. A day without a flow temperature then has no bonus or fee |
 | `sourceNote` | Text, not shown in the app |
 
 The bonus or fee is counted from the edge of the neutral band. The heat price, m³ price, limits and
 incentive a user enters in the settings replace the tariff on all days. An incentive entered
-by the user has no maximum.
+by the user has no maximum and counts for both the bonus and the fee.
+
+A tariff with rates but without limits (`bonusTemp`, `penaltyTemp` and `neutralCurve` all empty)
+gives no amount until the user enters the limits. That is the case for Sønderborg, Ans, Hvide
+Sande and Skive: upstream publishes no limits for them.
+
+FD Hvidovre's band is a cooling of 25-35 °C, so its curve is the flow temperature minus 30 °C
+with 5 °C to each side. The "Return temperature above expected" flow card (`return_over_expected`)
+compares with the middle of that band, the flow temperature minus 30 °C, so it can fire up to
+5 °C before there is a fee.
 
 The cost per day, month and year is the sum of the same daily cost as in the history: energy
 with that day's bonus or fee, plus any m³ charge. A day without a return temperature counts
@@ -212,7 +225,7 @@ E|Forsyning's URLs, so errors and log lines only name the step that failed.
   never shown as "latest day".
 * **Units** come from each line (kWh, MWh or GJ). An unknown unit stops the sync.
 * **Expected return temperature** is the utility's own figure per day when the tariff has
-  a curve.
+  a curve, except at FD Hvidovre (see `ignoreMeasuredExpected` under Tariffs).
 * **Several installations**: a single heating installation is chosen by itself,
   otherwise you choose in the settings.
 
@@ -226,14 +239,15 @@ asks for the customer number and web PIN and stores nothing.
 
 All 75 E|Forsyning utilities in DKAnord's list are in the picker, besides Fjernvarme Horsens
 which was the first. DKAnord marks 57 of them as confirmed and 18 as still waiting for
-the first test; the 18 show as "not tested yet" in the picker. Only Fjernvarme Horsens
+the first test; the 18 show as "not tested yet" in the picker. FD Hvidovre is not in that list;
+it comes from `tools/local_tariffs.json` and also shows as "not tested yet". Only Fjernvarme Horsens
 has been synced here. The rest of this section is about KMD.
 
 20 KMD-based utilities are preconfigured with login parameters (Kredsløb, Energi
 Ikast, Struer Energi, Frederikshavn, Vestforsyning, BEOF, Kalundborg, Albertslund,
 Silkeborg, Brønderslev, Lolland, Halsnæs, Kerteminde, Nyborg, Glostrup, Ringsted,
-Fors A/S (Roskilde), ...). The picker has 96 entries in all: those 20, Frederiksberg
-Forsyning without login parameters (see below), and 75 on E|Forsyning. Two login
+Fors A/S (Roskilde), ...). The picker has 97 entries in all: those 20, Frederiksberg
+Forsyning without login parameters (see below), and 76 on E|Forsyning. Two login
 mechanisms are used for the KMD ones, and the app picks the right one per utility:
 
 * **Min Forsyning 2** – shared OIDC client, tenant selected by `plant`/`utility`
@@ -260,7 +274,8 @@ The utility list, the login parameters and the tariffs are imported from
 with `tools/gen_utilities.py`, so a new tariff or utility does not have to be
 typed in by hand. Tariffs that upstream has not published yet are kept in
 `tools/local_tariffs.json` with their source note and are merged in by the same
-script.
+script. So are utilities that upstream does not have: with `loginFrom` (the id of a KMD utility to
+take the login from) or `"eforsyning": { "supplierId": "..." }`.
 
 ## Install (development)
 
