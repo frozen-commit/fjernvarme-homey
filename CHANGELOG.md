@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.1
 
 - Værkslisten er sorteret alfabetisk, og der er kommet et søgefelt over listen: skriv et navn eller en by, og listen viser kun det der matcher. Danske bogstaver kan skrives uden prikker og ringe ("rodovre" finder Rødovre, "vraa" finder Vrå).
 

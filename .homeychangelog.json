@@ -34,5 +34,9 @@
   "1.5.0": {
     "en": "New utility FD Hvidovre (E|Forsyning), tariffs with different rates for bonus and fee, and 2027 tariffs for 38 utilities. The settings show both rates and say when the limits are missing. Text, widgets and errors follow the language of the Homey. New App Image and Driver Image.",
     "da": "Nyt værk: FD Hvidovre (E|Forsyning), takster med forskellig sats for bonus og gebyr, og 2027-takster for 38 værker. Indstillingerne viser begge satser og siger til, når grænserne mangler. Tekst, widgets og fejl følger Homeys sprog. Nye App Image og Driver Image."
+  },
+  "1.5.1": {
+    "en": "The utility list is alphabetical and has a search field: type a name or a city to narrow the list.",
+    "da": "Værkslisten er sorteret alfabetisk og har fået et søgefelt: skriv et navn eller en by for at indsnævre listen."
   }
 }
