@@ -33,7 +33,7 @@
       "name": "FD Hvidovre",
       "city": "Hvidovre",
       "portalUrl": "https://eforsyning.dk/fdhvidovre/",
-      "status": "pending_test",
+      "status": "confirmed",
       "eforsyning": {
         "supplierId": "8EF73196-0845-4860-8A1F-25BC34DD5BF2"
       },
