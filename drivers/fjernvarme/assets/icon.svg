@@ -1,16 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" width="960" height="960">
-  <g fill="none" stroke="#FFFFFF" stroke-width="50" stroke-linecap="round" stroke-linejoin="round">
-    <!-- heat meter body -->
-    <rect x="170" y="200" width="620" height="440" rx="84"/>
-    <!-- display -->
-    <rect x="270" y="296" width="420" height="124" rx="30"/>
-    <!-- reading line under the display -->
-    <path d="M384 530 H576"/>
-    <!-- flow and return pipes with couplings -->
-    <path d="M316 640 V844"/>
-    <path d="M644 640 V844"/>
-    <path d="M270 700 H362"/>
-    <path d="M598 700 H690"/>
+  <g transform="translate(134.4 134.4) scale(28.8)" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="10.5" r="7.3"/><path d="M1.8 20.8h20.4M12 17.8v3M12 11l2.8-3"/><path stroke-width="1.5" d="M7.8 11.5a4.3 4.3 0 0 1 2-4.2"/><circle cx="12" cy="11" r="1.3" fill="#FFFFFF" stroke="none"/>
   </g>
 </svg>

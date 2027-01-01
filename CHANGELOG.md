@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.4
+
+- Nyt app-ikon (hus med varmebølger) og nyt driver-ikon (varmemåler).
+- Opdaterede ikoner på enhedens felter for varmepris og år til dato.
+
 ## 1.5.3
 
 - Enhedens egne felter har nu ikoner (tegnet af en tester), så Homey viser dem med et ikon i stedet for en stiplet firkant.

@@ -46,5 +46,9 @@
   "1.5.3": {
     "en": "Icons on the device tiles, the device is renamed when you change utility, and new installs start on Struer Energi.",
     "da": "Ikoner på enhedens felter, enheden omdøbes når du skifter værk, og nye installationer starter på Struer Energi."
+  },
+  "1.5.4": {
+    "en": "New app icon (a house with heat waves) and driver icon (a heat meter), and updated icons for the heat price and year to date.",
+    "da": "Nyt app-ikon (hus med varmebølger) og driver-ikon (varmemåler), og opdaterede ikoner for varmepris og år til dato."
   }
 }

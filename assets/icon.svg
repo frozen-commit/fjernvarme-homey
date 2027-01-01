@@ -1,16 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" width="960" height="960">
-  <g fill="none" stroke="#FFFFFF" stroke-width="52" stroke-linecap="round" stroke-linejoin="round">
-    <!-- panel radiator -->
-    <rect x="150" y="430" width="660" height="300" rx="58"/>
-    <path d="M315 512 V648"/>
-    <path d="M480 512 V648"/>
-    <path d="M645 512 V648"/>
-    <!-- pipe stubs -->
-    <path d="M270 730 V846"/>
-    <path d="M690 730 V846"/>
-    <!-- rising heat -->
-    <path d="M300 366 A232 232 0 0 1 660 366"/>
-    <path d="M238 274 A330 330 0 0 1 722 274"/>
+  <g transform="translate(163.2 163.2) scale(26.4)" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.8 11.2 12 3.2l9.2 8M5 9.6V19a1.8 1.8 0 0 0 1.8 1.8h10.4A1.8 1.8 0 0 0 19 19V9.6"/><path fill="none" stroke="#FFFFFF" stroke-width="1.6" d="M9.10 17.06c-1.43 -1.87 1.43 -3.85 0 -5.72M12.00 17.06c-1.43 -1.87 1.43 -3.85 0 -5.72M14.90 17.06c-1.43 -1.87 1.43 -3.85 0 -5.72"/>
   </g>
 </svg>
