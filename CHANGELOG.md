@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.3
+
+- Enhedens egne felter har nu ikoner (tegnet af en tester), så Homey viser dem med et ikon i stedet for en stiplet firkant.
+- Enheden hedder nu "Fjernvarme (<værk>, <by>)" og omdøbes, når man gemmer et andet værk. Før blev navnet sat ved parringen og blev stående som "Fjernvarme (460/0)".
+- Nye installationer starter på Struer Energi i stedet for et gammelt værks-id.
+
 ## 1.5.2
 
 - FD Hvidovre er afprøvet med en rigtig sync og vises ikke længere som "ikke afprøvet endnu".

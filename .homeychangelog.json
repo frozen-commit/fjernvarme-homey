@@ -42,5 +42,9 @@
   "1.5.2": {
     "en": "FD Hvidovre has been tested with a real sync and no longer shows as not tested yet.",
     "da": "FD Hvidovre er afprøvet med en rigtig sync og vises ikke længere som ikke afprøvet endnu."
+  },
+  "1.5.3": {
+    "en": "Icons on the device tiles, the device is renamed when you change utility, and new installs start on Struer Energi.",
+    "da": "Ikoner på enhedens felter, enheden omdøbes når du skifter værk, og nye installationer starter på Struer Energi."
   }
 }
