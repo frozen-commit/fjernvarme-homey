@@ -74,6 +74,22 @@ check('app.json: alle driver-capabilities er deklareret', () => {
   }
 });
 
+check('app.json: hver custom capability har sit eget ikon', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+  const seen = new Map();
+  for (const [cap, def] of Object.entries(manifest.capabilities || {})) {
+    const rel = def.icon;
+    if (!rel) throw new Error(`${cap}: mangler icon`);
+    if (!rel.startsWith('/assets/')) throw new Error(`${cap}: icon skal ligge under /assets/ (${rel})`);
+    const file = path.join(root, rel.replace(/^\//, ''));
+    if (!fs.existsSync(file)) throw new Error(`${cap}: ${rel} findes ikke`);
+    const svg = fs.readFileSync(file, 'utf8');
+    if (!svg.includes('viewBox="0 0 24 24"')) throw new Error(`${cap}: ${rel} har ikke viewBox 0 0 24 24`);
+    if (seen.has(rel)) throw new Error(`${cap} og ${seen.get(rel)} deler ikon (${rel})`);
+    seen.set(rel, cap);
+  }
+});
+
 check('settings/index.html: /homey.js + onHomeyReady', () => {
   const html = fs.readFileSync(path.join(root, 'settings/index.html'), 'utf8');
   if (!html.includes('src="/homey.js"')) throw new Error('mangler /homey.js script');

@@ -9,13 +9,14 @@ const { runSync } = require('./lib/sync');
 const { EforsyningLoginError } = require('./lib/eforsyning');
 const { runEforsyningSync } = require('./lib/eforsyning-sync');
 const { byId } = require('./lib/utilities');
+const { deviceName } = require('./lib/device-name');
 const { historyWindow } = require('./lib/history');
 const { toNumber } = require('./lib/tariffs');
 const { framesToDataUris } = require('./lib/qr');
 const { translate, describe, messageOf, localized } = require('./lib/messages');
 
 const DEFAULT_CONFIG = {
-  utilityId: 'struer',
+  utilityId: 'struer-energi',
   plant: '460',
   utility: '0',
   mitidUserId: '',
@@ -188,7 +189,22 @@ module.exports = class FjernvarmeApp extends Homey.App {
     }
     this.config = { ...this.config, ...(patch || {}) };
     this.homey.settings.set('config', this.config);
+    if (patch && (patch.utilityId !== undefined || patch.plant !== undefined || patch.utility !== undefined)) {
+      await this._renameDevice();
+    }
     return this.config;
+  }
+
+  /** Keep the device name in step with the chosen utility. Homey only sets it at pairing. */
+  async _renameDevice() {
+    try {
+      const device = await this._device();
+      if (!device || typeof device.getName !== 'function') return;
+      const name = deviceName(this.config);
+      if (device.getName() !== name && typeof device.setName === 'function') await device.setName(name);
+    } catch (err) {
+      this.error('rename device failed', err);
+    }
   }
 
   _storedStatus() {

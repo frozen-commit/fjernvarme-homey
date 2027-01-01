@@ -8,13 +8,10 @@ module.exports = class FjernvarmeDriver extends Homey.Driver {
   }
 
   async onPairListDevices() {
-    const { byId } = require('../../lib/utilities');
-    const { utilityId, plant, utility } = this.homey.app.config;
-    const util = byId(utilityId);
-    const label = util ? `${util.name}${util.city ? `, ${util.city.split('/')[0].trim()}` : ''}` : `${plant}/${utility}`;
+    const { deviceName } = require('../../lib/device-name');
     return [
       {
-        name: `Fjernvarme (${label})`,
+        name: deviceName(this.homey.app.config),
         data: {
           id: 'fjernvarme',
         },
