@@ -121,31 +121,55 @@ def periods(tariffs):
     return out
 
 
-def percent_incentive(t):
-    """(% per °C, max %). Only one rate for bonus and fee is supported, so a tariff
-    with two different ones gets none, instead of a wrong one."""
-    pct = t.get("motivation_pct_per_k")
-    others = [t.get("motivation_bonus_pct_per_k"), t.get("motivation_penalty_pct_per_k")]
-    if not pct or any(o is not None and o != pct for o in others):
-        return None, None
-    return pct, t.get("motivation_max_pct")
+def sides(t, unit):
+    """The rate for the bonus and for the fee. Upstream gives a side its own rate only
+    when it differs from the shared one, so the shared rate fills the gap."""
+    shared = t.get(f"motivation_{unit}")
+    own = [t.get(f"motivation_{side}_{unit}") for side in ("bonus", "penalty")]
+    return [shared if rate is None else rate for rate in own]
+
+
+def incentive(t):
+    """The incentive fields of a tariff. One rate for bonus and fee keeps the original
+    fields; only a tariff with two different ones gets a field for each side."""
+    out = {"motivationDkkPerKwhPerK": t.get("motivation_dkk_per_kwh_per_k")}
+    bonus, fee = sides(t, "dkk_per_kwh_per_k")
+    if bonus != fee:
+        out["motivationDkkPerKwhPerK"] = None
+        out["motivationBonusDkkPerKwhPerK"] = bonus or 0
+        out["motivationPenaltyDkkPerKwhPerK"] = fee or 0
+        return out
+    bonus, fee = sides(t, "pct_per_k")
+    shared_max = t.get("motivation_max_pct")
+    max_bonus = t.get("motivation_bonus_max_pct", shared_max)
+    max_fee = t.get("motivation_penalty_max_pct", shared_max)
+    if bonus != fee or max_bonus != max_fee:
+        out["motivationBonusPctPerK"] = bonus or 0
+        out["motivationPenaltyPctPerK"] = fee or 0
+        # null = the tariff states no maximum for that side
+        out["motivationBonusMaxPct"] = max_bonus
+        out["motivationPenaltyMaxPct"] = max_fee
+    elif bonus:
+        out["motivationPctPerK"] = bonus
+        if max_bonus:
+            out["motivationMaxPct"] = max_bonus
+    return out
 
 
 def tariff_block(valid_from, valid_to, t, curve):
     bonus = t.get("bonus_temp")
-    pct, max_pct = percent_incentive(t)
     return {
         "validFrom": valid_from,
         "validTo": valid_to,
         "priceDkkPerKwh": t.get("price_dkk_per_kwh"),
         "priceDkkPerM3": t.get("price_dkk_per_m3"),
-        "motivationDkkPerKwhPerK": t.get("motivation_dkk_per_kwh_per_k"),
-        # Only on the tariffs that have them, like the percentage in upstream.
-        **({"motivationPctPerK": pct} if pct else {}),
-        **({"motivationMaxPct": max_pct} if max_pct else {}),
+        **incentive(t),
         "bonusTemp": bonus if bonus else None,  # 0 and null both mean: no bonus
         "penaltyTemp": t.get("penalty_temp"),
         "neutralCurve": t.get("expected_return_by_forward_temp") or curve or None,
+        # The band is a cooling (flow minus return), so the curve decides, not the
+        # expected return temperature that E|Forsyning sends.
+        **({"ignoreMeasuredExpected": True} if t.get("ignore_measured_expected") else {}),
         "fixedFeeDkkPerYear": t.get("fixed_fee_dkk_per_year"),
         "fixedFeeDkkPerM2Year": t.get("fixed_fee_dkk_per_m2_year"),
         "sourceNote": (t.get("source_note") or "")[:400] or None,
@@ -153,6 +177,10 @@ def tariff_block(valid_from, valid_to, t, curve):
 
 
 def check(rows):
+    ids = [row["id"] for row in rows]
+    for uid in ids:
+        if ids.count(uid) > 1:
+            raise SystemExit(f"{uid}: listed twice; remove it from extra_utilities when upstream has it")
     for row in rows:
         prev = None
         for t in row["tariffs"]:
@@ -221,6 +249,11 @@ def main():
             eforsyning={"supplierId": u["eforsyning_supplier_id"]})
 
     for e in local.get("extra_utilities") or []:
+        if e.get("eforsyning"):
+            notes.append(f'{e["id"]}: added from tools/local_tariffs.json (E|Forsyning)')
+            add(e["id"], e["name"], e["city"], e["portalUrl"], e.get("status", "pending_test"), None,
+                e.get("tariffs") or [], eforsyning={"supplierId": e["eforsyning"]["supplierId"]})
+            continue
         base = ours.get(e["loginFrom"]) or {}
         login = base.get("login") or LOGIN_OVERRIDES.get(e["loginFrom"])
         notes.append(f'{e["id"]}: added from tools/local_tariffs.json (login from {e["loginFrom"]})')

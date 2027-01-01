@@ -54,6 +54,7 @@ module.exports = {
       current: homey.app.config.utilityId || '',
       utilities: UTILITIES.map((u) => {
         const tariff = tariffFor(u, today) || {};
+        const rate = rateFor({ utilityId: u.id }, today);
         return {
           id: u.id,
           name: u.name,
@@ -67,10 +68,19 @@ module.exports = {
           bonusTemp: toNumber(tariff.bonusTemp),
           penaltyTemp: toNumber(tariff.penaltyTemp),
           followsFlow: Array.isArray(tariff.neutralCurve),
+          // the band is a cooling, so its limits in °C return differ from day to day
+          coolingBand: rate.ignoreMeasured,
           // in DKK also when the tariff has it in percent of the price
-          motivationDkkPerKwhPerK: rateFor({ utilityId: u.id }, today).perK,
+          motivationDkkPerKwhPerK: rate.perK,
           motivationPctPerK: toNumber(tariff.motivationPctPerK),
           motivationMaxPct: toNumber(tariff.motivationMaxPct),
+          // tariffs with different rates for bonus and fee
+          bonusPctPerK: toNumber(tariff.motivationBonusPctPerK),
+          bonusMaxPct: toNumber(tariff.motivationBonusMaxPct),
+          bonusDkkPerKwhPerK: rate.bonusPerK,
+          feePctPerK: toNumber(tariff.motivationPenaltyPctPerK),
+          feeMaxPct: toNumber(tariff.motivationPenaltyMaxPct),
+          feeDkkPerKwhPerK: rate.feePerK,
           backend: u.eforsyning ? 'eforsyning' : 'kmd',
           supported: Boolean(u.login || u.eforsyning),
           // confirmed in DKAnord's list, see tools/gen_utilities.py

@@ -27,6 +27,46 @@
           "source_note": "Område øst, pr. 01.01.2027, inkl. moms: forbrugsbidrag 524,00 ekskl. / 655,00 kr./MWh (0,655 kr./kWh), transportbidrag pr. m³ 2,25 kr. ekskl. moms (2,8125 inkl.), fast afgift 51,55 kr./m²/år. Kilde: lollandforsyning.dk/priser-og-gebyrer"
         }
       ]
+    },
+    {
+      "id": "fd-hvidovre",
+      "name": "FD Hvidovre",
+      "city": "Hvidovre",
+      "portalUrl": "https://eforsyning.dk/fdhvidovre/",
+      "status": "pending_test",
+      "eforsyning": { "supplierId": "8EF73196-0845-4860-8A1F-25BC34DD5BF2" },
+      "tariffs": [
+        {
+          "year": 2026,
+          "effective_from": "2026-01-01",
+          "price_dkk_per_kwh": 0.47787,
+          "motivation_bonus_pct_per_k": 0.5,
+          "motivation_penalty_pct_per_k": 1.0,
+          "motivation_max_pct": 10.0,
+          "bonus_temp": 35.0,
+          "penalty_temp": 45.0,
+          "expected_return_by_forward_temp": [[30, 0], [130, 100]],
+          "ignore_measured_expected": true,
+          "fixed_fee_dkk_per_year": 750.0,
+          "fixed_fee_dkk_per_m2_year": null,
+          "source_note": "Takstblad 2026 (FD Hvidovre), inkl. moms: variabel afgift 0,47787 kr./kWh, målerafgift 750 kr./år (0-42 MWh). Fast bidrag 566,91 kr. pr. MWh normalårsforbrug er ikke i modellen. Motivation: afkøling 25-35 °C neutral, 1/2 % gevinst pr. °C over, 1 % afgift pr. °C under, hver højst 10 %. Kilde: takstblad-2026_FDH.pdf (hvidovrefjernvarme.dk)"
+        },
+        {
+          "year": 2027,
+          "effective_from": "2027-01-01",
+          "price_dkk_per_kwh": 0.53502,
+          "motivation_bonus_pct_per_k": 0.5,
+          "motivation_penalty_pct_per_k": 1.0,
+          "motivation_max_pct": null,
+          "bonus_temp": 35.0,
+          "penalty_temp": 45.0,
+          "expected_return_by_forward_temp": [[30, 0], [130, 100]],
+          "ignore_measured_expected": true,
+          "fixed_fee_dkk_per_year": 750.0,
+          "fixed_fee_dkk_per_m2_year": null,
+          "source_note": "Takstblad 2027 (FD Hvidovre), inkl. moms: variabel afgift 0,53502 kr./kWh, målerafgift 750 kr./år (0-42 MWh). Fast bidrag 509,74 kr. pr. MWh normalårsforbrug er ikke i modellen. Motivation: afkøling 25-35 °C neutral, 1/2 % gevinst pr. °C over, 1 % afgift pr. °C under, intet loft nævnt; værket skal bekræfte det. Kilde: Takstblad-FD-Hvidovre-2027-.pdf (hvidovrefjernvarme.dk)"
+        }
+      ]
     }
   ],
   "extra_tariffs": {

@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Nyt værk: FD Hvidovre (E|Forsyning) med takster for 2026 og 2027. Det vises som "ikke
+  afprøvet endnu", indtil appen har hentet data derfra. Værkets neutrale område er en
+  afkøling på 25-35 °C, så den forventede retur vises som fremløbet minus 30 °C og ikke
+  som det tal, E|Forsyning sender.
+- Takster med forskellig sats for bonus og gebyr bliver nu beregnet, med et loft for hver
+  side, hvor taksten har et. Før gav de hverken bonus eller gebyr.
+- Det giver bonus og gebyr for første gang hos Fors i Roskilde og Trustrup-Lyngby
+  Varmeværk. "Din pris", historikken og udgiften pr. dag, måned og år ændrer sig der, og
+  månedsgrænsen kan blive nået tidligere eller senere.
+  Hos Fors gælder det dage i 2026, fordi appen ikke har en takst for 2027 endnu.
+- Ans Kraftvarmeværk, Skive Fjernvarme, Sønderborg Varme og Hvide Sande Fjernvarme har nu
+  også begge satser. Grænserne for bonus og gebyr mangler i takstdata, så beløbet
+  beregnes først, når du selv skriver grænserne i indstillingerne.
+- Indstillingerne viser begge satser for de værker, hvor appen kender grænserne.
+
 ## 1.4.1
 
 - The three widgets follow the language of the Homey: Danish, and English for all
