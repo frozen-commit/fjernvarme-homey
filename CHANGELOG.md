@@ -15,7 +15,7 @@
 - Ans Kraftvarmeværk, Skive Fjernvarme, Sønderborg Varme og Hvide Sande Fjernvarme har nu
   også begge satser. Grænserne for bonus og gebyr mangler i takstdata, så beløbet
   beregnes først, når du selv skriver grænserne i indstillingerne.
-- Indstillingerne viser begge satser for de værker, hvor appen kender grænserne.
+- Indstillingerne viser begge satser og siger til, når grænserne mangler.
 
 ## 1.4.1
 

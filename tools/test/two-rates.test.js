@@ -5,6 +5,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const api = require('../../api');
 const { UTILITIES, byId } = require('../../lib/utilities');
@@ -136,6 +138,33 @@ test('FD Hvidovre: listed as not tested yet, with both rates for the settings vi
     ['eforsyning', true, false, true, 0.5, 10, 1, 10],
   );
   assert.equal(byId('fd-hvidovre').tariffs[1].motivationBonusMaxPct, null);
+});
+
+/** Run the settings view's own showUtilityHint() for one utility; texts come back as their keys. */
+async function settingsHint(id) {
+  const html = fs.readFileSync(path.join(__dirname, '../../settings/index.html'), 'utf8');
+  const [source] = html.match(/function showUtilityHint\(\) \{[\s\S]*?\n {8}\}/);
+  const { utilities } = await api.utilities({ homey: { app: { config: {} } } });
+  const fields = { utilitySelect: { value: id } };
+  const $ = (name) => (fields[name] ??= {});
+  new Function('$', 'utilityList', 't', 'fmtNum', 'lang', `${source}; showUtilityHint();`)($, utilities, (key) => key, String, 'da');
+  return { low: fields.bonusTemp.placeholder, high: fields.penaltyTemp.placeholder, hint: fields.tariffHint.textContent.split(' · ') };
+}
+
+test('settings: a cooling band shows no fixed limits, and missing limits are pointed out', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-10T10:00:00Z') });
+  const hvidovre = await settingsHint('fd-hvidovre');
+  assert.deepEqual([hvidovre.low, hvidovre.high], ['', '']);
+  assert.deepEqual(hvidovre.hint, ['price.tariff', 'price.followsFlow', 'price.bonusPctMax', 'price.feePctMax']);
+  for (const id of ['ans-kraftvarmevaerk', 'skive-fjernvarme', 'sonderborg-varme', 'hvide-sande-fjernvarme']) {
+    const { hint } = await settingsHint(id);
+    assert.ok(hint.some((key) => key.startsWith('price.bonusPct')) && hint.some((key) => key.startsWith('price.feePct')), id);
+    assert.equal(hint.at(-1), 'price.noLimits', id);
+  }
+  const roskilde = await settingsHint('fors-roskilde');
+  assert.deepEqual(roskilde.hint, ['price.tariff', 'price.followsFlow', 'price.bonusOre', 'price.feeOre']);
+  const kredslob = await settingsHint('kredslob');
+  assert.deepEqual([kredslob.low, kredslob.high, kredslob.hint], ['30', '40', ['price.tariff', 'price.band']]);
 });
 
 // ---------------------------------------------------------------- one rate

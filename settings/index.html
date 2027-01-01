@@ -387,6 +387,7 @@
           'price.feePct': 'gebyr {pct} % af prisen pr. °C',
           'price.feePctMax': 'gebyr {pct} % af prisen pr. °C, højst {max} %',
           'price.feeOre': 'gebyr {ore} øre pr. °C',
+          'price.noLimits': 'appen kender ikke værkets grænser: skriv dem i "Bonus under" og "Gebyr over" for at få beløbet med',
           'price.followsFlow': 'forventet retur afhænger af fremløbet',
           'price.noTariff': 'Ingen gyldig takst for perioden',
           'price.noTariffHint': 'Appen har ingen takst for værket, der gælder i dag. Indtast varmeprisen selv for at få priser, og m³-prisen, hvis værket har en.',
@@ -506,10 +507,11 @@
           'price.percentMax': 'incentive {pct}% of the price per °C, at most {max}%',
           'price.bonusPct': 'bonus {pct}% of the price per °C',
           'price.bonusPctMax': 'bonus {pct}% of the price per °C, at most {max}%',
-          'price.bonusOre': 'bonus {ore} øre per °C',
+          'price.bonusOre': 'bonus {ore} oere per °C',
           'price.feePct': 'fee {pct}% of the price per °C',
           'price.feePctMax': 'fee {pct}% of the price per °C, at most {max}%',
-          'price.feeOre': 'fee {ore} øre per °C',
+          'price.feeOre': 'fee {ore} oere per °C',
+          'price.noLimits': 'the app does not know the limits of this utility: enter them in "Bonus below" and "Penalty above" to include the amount',
           'price.followsFlow': 'expected return depends on the flow temperature',
           'price.noTariff': 'No valid tariff for the period',
           'price.noTariffHint': 'The app has no tariff for this utility that applies today. Enter the heat price yourself to get prices, and the m³ price if the utility has one.',
@@ -706,8 +708,9 @@
           const hint = (value, decimals) => (value ? fmtNum(value, decimals) : '');
           $('price').placeholder = hint(u.priceDkkPerKwh * 100, 1);
           $('priceM3').placeholder = hint(u.priceDkkPerM3, 2);
-          $('bonusTemp').placeholder = hint(u.bonusTemp, 1);
-          $('penaltyTemp').placeholder = hint(u.penaltyTemp, 1);
+          // A cooling band has no fixed return temperatures to show; the hint says it follows the flow.
+          $('bonusTemp').placeholder = u.coolingBand ? '' : hint(u.bonusTemp, 1);
+          $('penaltyTemp').placeholder = u.coolingBand ? '' : hint(u.penaltyTemp, 1);
           $('motivation').placeholder = hint(u.motivationDkkPerKwhPerK * 100, 1);
           const parts = [];
           if (u.priceDkkPerKwh) parts.push(t('price.tariff', { year: u.tariffYear, price: fmtNum(u.priceDkkPerKwh * 100, 1) }));
@@ -720,15 +723,14 @@
           if (u.motivationPctPerK) {
             parts.push(t(u.motivationMaxPct ? 'price.percentMax' : 'price.percent', { pct: pct(u.motivationPctPerK), max: pct(u.motivationMaxPct) }));
           }
-          // Two rates. Without any limit in the tariff nothing is calculated, so nothing is promised.
-          if (u.bonusTemp || u.penaltyTemp) {
-            for (const side of ['bonus', 'fee']) {
-              const rate = u[side + 'PctPerK'];
-              const max = u[side + 'MaxPct'];
-              if (rate) parts.push(t('price.' + side + (max ? 'PctMax' : 'Pct'), { pct: pct(rate), max: pct(max) }));
-              else if (u[side + 'DkkPerKwhPerK']) parts.push(t('price.' + side + 'Ore', { ore: pct(u[side + 'DkkPerKwhPerK'] * 100) }));
-            }
+          // Two rates. Without any limit in the tariff nothing is calculated until the user enters them.
+          for (const side of ['bonus', 'fee']) {
+            const rate = u[side + 'PctPerK'];
+            const max = u[side + 'MaxPct'];
+            if (rate) parts.push(t('price.' + side + (max ? 'PctMax' : 'Pct'), { pct: pct(rate), max: pct(max) }));
+            else if (u[side + 'DkkPerKwhPerK']) parts.push(t('price.' + side + 'Ore', { ore: pct(u[side + 'DkkPerKwhPerK'] * 100) }));
           }
+          if ((u.bonusDkkPerKwhPerK || u.feeDkkPerKwhPerK) && !u.bonusTemp && !u.penaltyTemp) parts.push(t('price.noLimits'));
           $('tariffHint').textContent = parts.join(' · ');
         }
 

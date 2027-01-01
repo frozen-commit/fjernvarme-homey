@@ -146,7 +146,9 @@ gives no amount until the user enters the limits. That is the case for Sønderbo
 Sande and Skive: upstream publishes no limits for them.
 
 FD Hvidovre's band is a cooling of 25-35 °C, so its curve is the flow temperature minus 30 °C
-with 5 °C to each side.
+with 5 °C to each side. The "Return temperature above expected" flow card (`return_over_expected`)
+compares with the middle of that band, the flow temperature minus 30 °C, so it can fire up to
+5 °C before there is a fee.
 
 The cost per day, month and year is the sum of the same daily cost as in the history: energy
 with that day's bonus or fee, plus any m³ charge. A day without a return temperature counts
