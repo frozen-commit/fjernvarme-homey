@@ -73,7 +73,7 @@ test('an incentive in percent follows the price and stops at the maximum', () =>
   assert.equal(amount({ utilityId: 'beof' }, '2027-01-10', 37, 60), 0);
   assert.equal(amount({ utilityId: 'bronderslev-forsyning' }, '2026-12-10', 25, 60), 0); // only a fee
   assert.equal(amount({ utilityId: 'halsnaes-forsyning' }, '2026-12-10', 51, 57), -0.0066);
-  assert.equal(amount({ utilityId: 'bronderslev-forsyning' }, '2027-01-10', 35, 60), null); // no tariff, no guess
+  assert.equal(amount({ utilityId: 'bronderslev-forsyning' }, '2099-01-10', 35, 60), null); // no tariff, no guess
 });
 
 test('the manual fields replace the tariff', () => {

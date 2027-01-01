@@ -34,7 +34,9 @@
       "city": "Hvidovre",
       "portalUrl": "https://eforsyning.dk/fdhvidovre/",
       "status": "pending_test",
-      "eforsyning": { "supplierId": "8EF73196-0845-4860-8A1F-25BC34DD5BF2" },
+      "eforsyning": {
+        "supplierId": "8EF73196-0845-4860-8A1F-25BC34DD5BF2"
+      },
       "tariffs": [
         {
           "year": 2026,
@@ -45,7 +47,16 @@
           "motivation_max_pct": 10.0,
           "bonus_temp": 35.0,
           "penalty_temp": 45.0,
-          "expected_return_by_forward_temp": [[30, 0], [130, 100]],
+          "expected_return_by_forward_temp": [
+            [
+              30,
+              0
+            ],
+            [
+              130,
+              100
+            ]
+          ],
           "ignore_measured_expected": true,
           "fixed_fee_dkk_per_year": 750.0,
           "fixed_fee_dkk_per_m2_year": null,
@@ -60,7 +71,16 @@
           "motivation_max_pct": null,
           "bonus_temp": 35.0,
           "penalty_temp": 45.0,
-          "expected_return_by_forward_temp": [[30, 0], [130, 100]],
+          "expected_return_by_forward_temp": [
+            [
+              30,
+              0
+            ],
+            [
+              130,
+              100
+            ]
+          ],
           "ignore_measured_expected": true,
           "fixed_fee_dkk_per_year": 750.0,
           "fixed_fee_dkk_per_m2_year": null,
@@ -70,6 +90,232 @@
     }
   ],
   "extra_tariffs": {
+    "aalestrup-norager-energi": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.49625,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 725.0,
+        "fixed_fee_dkk_per_m2_year": 20.63,
+        "source_note": "Fjernvarmepriser 2027 (incl. moms values used). Nyhed 16.12.2026: 'vi hæver varmeprisen med 18,75 kr. inkl. moms pr. MWh' - consistent with 2026 price 477,50 + 18,75 = 496,25 kr./MWh. Skemaet for forventet returtemperatur pr. fremløbstemperatur er hentet fra an-energi.dk/varme/afkoeling (vejledende tabel). Kilde: https://an-energi.dk/p/AN%20Energi/Varme/Filer/Priser/Takstblad-2027-AN-Energi.pdf",
+        "bonus_temp": 30,
+        "penalty_temp": 30,
+        "motivation_bonus_pct_per_k": 1.0,
+        "motivation_penalty_pct_per_k": 1.0,
+        "motivation_bonus_max_pct": 15.0,
+        "motivation_penalty_max_pct": 15.0,
+        "expected_return_by_forward_temp": [
+          [
+            55,
+            39
+          ],
+          [
+            56,
+            38
+          ],
+          [
+            57,
+            38
+          ],
+          [
+            58,
+            37
+          ],
+          [
+            59,
+            37
+          ],
+          [
+            60,
+            36
+          ],
+          [
+            61,
+            36
+          ],
+          [
+            62,
+            35
+          ],
+          [
+            63,
+            35
+          ],
+          [
+            64,
+            34
+          ],
+          [
+            65,
+            34
+          ],
+          [
+            66,
+            33
+          ],
+          [
+            67,
+            33
+          ],
+          [
+            68,
+            32
+          ],
+          [
+            69,
+            32
+          ],
+          [
+            70,
+            31
+          ],
+          [
+            71,
+            31
+          ],
+          [
+            72,
+            30
+          ],
+          [
+            73,
+            30
+          ],
+          [
+            74,
+            29
+          ],
+          [
+            75,
+            29
+          ],
+          [
+            76,
+            28
+          ],
+          [
+            77,
+            28
+          ],
+          [
+            78,
+            27
+          ],
+          [
+            79,
+            27
+          ],
+          [
+            80,
+            26
+          ],
+          [
+            81,
+            26
+          ],
+          [
+            82,
+            25
+          ]
+        ],
+        "ignore_measured_expected": true
+      }
+    ],
+    "ans-kraftvarmevaerk": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 1.1935,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": null,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "Ans Kraftvarmeværk afregner pr. varmeår (1. juni - 31. maj). Nyeste offentliggjorte pris er for varmeåret 2026/27: 1.193,50 kr./MWh inkl. moms (955,00 ekskl.) gælder til og med 31. maj 2027 (samme sats som 2026-baselinen, der løber fra 2026-06-01). Priser for varmeåret 2027/28 (1. juni 2027 - 31. maj 2028) er ikke offentliggjort pr. 01-01-2027. Kilde: https://www.ansfjernvarme.dk/Priser.aspx",
+        "effective_to": "2027-05-31"
+      }
+    ],
+    "ansager-varmevaerk": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.375,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 375.0,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "Ansager's tariff year runs 1 June - 31 May; the published 'Takstblad for året 2026/27' is effective 01/06/2026 ('vedtaget af bestyrelsen og gældende fra 01/06/2026') and thus covers 1 January - 31 May 2027. No separate 2027 calendar-year or 2027/28 tariff is published yet. Prices are printed in both ekskl. and inkl. moms; inkl. mom values used. Kilde: https://ansager-fjernvarme.dk/priser.php",
+        "effective_to": "2027-05-31"
+      }
+    ],
+    "assens-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.6777,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 709.05,
+        "fixed_fee_dkk_per_m2_year": 25.65,
+        "source_note": "Takstblad 2027 (gældende fra 1. januar 2027) confirms 2026-news figures: forbrugsbidrag 677,70 kr./MWh inkl. moms (542,16 ekskl.), abonnementsbidrag 709,05 kr./år, effektbidrag 25,65 kr./BBR-m²/år. No motivation/return-temperature tariff in the 2027 takstblad. Kilde: https://assensfjernvarme.dk/p/Assens%20Fjernvarme/Takstblad-2027-01-01.pdf"
+      }
+    ],
+    "auning-varmevaerk": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.6,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 2000.0,
+        "fixed_fee_dkk_per_m2_year": 28.75,
+        "source_note": "'Takstblad 2027 vedtaget' på bestyrelsesmøde 25.11.2026; priserne er uændrede fra 2026. Motivationstabellen er hentet fra nyheden 'Auning Varmeværk varsler Tarifændring' (21.09.2026); opsummeringen af OCR-teksten viste '2/8' ved fremløb 71 °C, indsat som 28 °C (naboværdier 28 og 28). Takstbladet nævner kun kurven og indfasningen, ikke en eksplicit sats - 1 % pr. °C er udledt af de tre eksempler. K"
+      }
+    ],
+    "avedore-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.50273,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 600.0,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "'Takstblad for Avedøre Fjernvarme a.m.b.a. Gældende fra 1. januar 2027'. Variabelt bidrag 502,73 kr./MWh incl. moms (402,18 ekskl.). Confirmed by varslingsbrev 2027 (3,55% increase from 1 Jan 2027; fast bidrag 608,99 kr./MWh, variabelt 502,73 kr./MWh). t2026's 0,47078 matches the 2026 variable bidrag of 470,78 kr./MWh. No returtemperatur/motivation tariff in the takstblad. Kilde: https://www.hvido"
+      }
+    ],
+    "brondby-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.488,
+        "price_dkk_per_m3": 4.5,
+        "fixed_fee_dkk_per_year": 393.75,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "\"Takstblad 2027\" for Brøndby (PDF, linket fra brondbyfjernvarme.dk/oekonomi/broendby-fjernvarme/priser-broendby). Dokumentet trykker ikke selv en ikrafttrædelsesdato ud over titlen 'Takstblad 2027', derfor valid_from 1.1.2027 antaget. Kernepriserne er uændrede fra Takstblad 2026 (488,00 kr./MWh, 4,50 kr./m³, målerafgift 393,75 kr./år); kun serviceabonnement er ændret (1.620,00 -> 1.667,50 kr./år)."
+      }
+    ],
+    "bronderslev-forsyning": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.7583,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 918.75,
+        "fixed_fee_dkk_per_m2_year": 18.35,
+        "source_note": "Utility's own 'Takster Varme 2027' page (page dated 2026-12-22). Prices identical to 2026. Kilde: https://bronderslevforsyning.dk/kundeservice/takster-priser/takster-varme-2027",
+        "bonus_temp": null,
+        "penalty_temp": 30,
+        "motivation_bonus_pct_per_k": 0,
+        "motivation_penalty_pct_per_k": 1.0
+      }
+    ],
+    "envafors": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.67125,
+        "price_dkk_per_m3": 4.0,
+        "fixed_fee_dkk_per_year": 828.75,
+        "fixed_fee_dkk_per_m2_year": 27.13,
+        "source_note": "Official PDF 'SK Varme Prisblad 2027' (linked as 'Priser for varme 2027' on envafors.dk/slagelse/selvbetjening/priser). Covers SK Varme A/S, Slagelse/Korsør. Prices unchanged vs 2026. Kilde: https://www.envafors.dk/ref.aspx?id=5187"
+      }
+    ],
     "fjernvarme-horsens": [
       {
         "year": 2027,
@@ -79,21 +325,400 @@
         "motivation_max_pct": 35.0,
         "bonus_temp": 37.0,
         "penalty_temp": 37.0,
-        "expected_return_by_forward_temp": [[50, 40], [51, 40], [52, 39], [54, 39], [55, 38], [58, 38], [59, 37], [61, 37], [62, 36], [65, 36], [66, 35], [68, 35], [69, 34], [72, 34], [73, 33], [75, 33]],
+        "expected_return_by_forward_temp": [
+          [
+            50,
+            40
+          ],
+          [
+            51,
+            40
+          ],
+          [
+            52,
+            39
+          ],
+          [
+            54,
+            39
+          ],
+          [
+            55,
+            38
+          ],
+          [
+            58,
+            38
+          ],
+          [
+            59,
+            37
+          ],
+          [
+            61,
+            37
+          ],
+          [
+            62,
+            36
+          ],
+          [
+            65,
+            36
+          ],
+          [
+            66,
+            35
+          ],
+          [
+            68,
+            35
+          ],
+          [
+            69,
+            34
+          ],
+          [
+            72,
+            34
+          ],
+          [
+            73,
+            33
+          ],
+          [
+            75,
+            33
+          ]
+        ],
         "fixed_fee_dkk_per_year": 837.5,
         "fixed_fee_dkk_per_m2_year": 31.5,
         "source_note": "Takstblad 2027 (Fjernvarme Horsens), pr. 01.01.2027, inkl. moms: forbrugsbidrag 564,00 ekskl. / 705,00 kr./MWh (0,705 kr./kWh), effektbidrag 25,20 ekskl. / 31,50 kr./m²/år (<= 400 m² BBR), abonnementsbidrag 670,00 ekskl. / 837,50 kr./år, motivationstarif 1 %/°C (maks. ±35 %) ift. fremløbsafhængig forventet returtemperatur. Kilde: fjernvarmehorsens.dk/priser-oekonomi/takstblad"
       }
     ],
-    "lolland-forsyning": [
+    "fors-roskilde": [
       {
         "year": 2027,
         "effective_from": "2027-01-01",
-        "price_dkk_per_kwh": 0.485,
-        "price_dkk_per_m3": 2.8125,
+        "price_dkk_per_kwh": 0.73371,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 625.0,
+        "fixed_fee_dkk_per_m2_year": 39.99,
+        "source_note": "Fors Varme Roskilde A/S on fors.dk (2027/2026 columns). Fors also has Holbæk/Jyderup etc. tariffs (different prices) - the Roskilde tariff is used because the 2026 group-1 figures (704,09 kr/MWh, 625 kr/år, 38,45 kr/m²) match Roskilde. Confirmed by fors.dk news 'Prisoverblik for 2027' (23/12/2026): 704,09 -> 733,71 kr./MWh and 38,45 -> 39,99 kr./m². Kilde: https://www.fors.dk/priser/priser-paa-fje",
+        "bonus_temp": 40,
+        "penalty_temp": 40,
+        "motivation_bonus_dkk_per_kwh_per_k": 0.00288,
+        "motivation_penalty_dkk_per_kwh_per_k": 0.00576,
+        "expected_return_by_forward_temp": [
+          [
+            55,
+            47.5
+          ],
+          [
+            70,
+            40
+          ],
+          [
+            85,
+            36.25
+          ]
+        ]
+      }
+    ],
+    "gentofte-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.40001,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 1175.0,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "Takstblad 2027 vedtaget af Gentofte Kommunalbestyrelse 30-11-2026, gældende fra 1. januar 2027. Variable rate 400,01 kr./MWh incl. VAT (was 334,36 in 2026). Return-temperature threshold lowered from 42 °C (2026) to 41 °C from 01-01-2027; incentive rate 5,00 kr./MWh per °C both as fee and refund. Kilde: https://gentoftefjernvarme.dk/wp-content/uploads/2026/12/Gentofte-takstblad-pr.-1.-januar-2027.p",
+        "bonus_temp": 41,
+        "penalty_temp": 41,
+        "motivation_dkk_per_kwh_per_k": 0.005
+      }
+    ],
+    "gladsaxe-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.40029,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 880.0,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "Takstblad for Gladsaxe Fjernvarme 2027, \"Gældende fra 1. januar 2027\" (PDF, 5 sider, linket fra gladsaxefjernvarme.dk/aftale). Alle priser inkl. moms. 2027-taksten giver ca. 8,79 % lavere samlet pris for et standardhus end 2026 (nyhed 1.12.2026). Fast bidrag og incitamentstakst er beskrevet i fixed_fee_note / motivation_note. Kilde: https://gladsaxefjernvarme.dk/wp-content/uploads/2026/12/Gladsaxe",
+        "bonus_temp": 41,
+        "penalty_temp": 41,
+        "motivation_dkk_per_kwh_per_k": 0.00403
+      }
+    ],
+    "glostrup-forsyning": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.4761,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 1053.5,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "Official 'Prisliste 2027' PDF, gældende 1. januar - 31. december 2027, all prices incl. moms. kwh price derived from the GJ price (allowed conversion, stated in quote/note). Kilde: https://glostrupforsyning.dk/files/media/document/Glostrup%20Forsyning%20%20-%20Prisliste%202027.pdf",
+        "bonus_temp": 26,
+        "penalty_temp": 32,
+        "motivation_dkk_per_kwh_per_k": 0.004,
+        "expected_return_by_forward_temp": [
+          [
+            30,
+            1
+          ],
+          [
+            130,
+            101
+          ]
+        ]
+      }
+    ],
+    "grenaa-varmevaerk": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.4085,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 975.0,
+        "fixed_fee_dkk_per_m2_year": 28.25,
+        "source_note": "'Takstblad 2027 – gældende pr. 01.01.2027'. Variabelt bidrag (målt energimængde) 408,50 kr./MWh incl. moms = 0,40850 kr./kWh. Also on grenaa-varmevaerk.dk/nyheder/priser-2027: 'Variabelt bidrag (pr. MWh) 326,80 kr. / 408,50 kr.', 'Effektbidrag (pr. m²) 22,60 kr. / 28,25 kr.', 'Abonnementsbidrag (1,5 m³ måler) 780,00 kr. / 975,00 kr.', standardhus 9.980,15 kr./år incl. moms in 2027. expected_return",
+        "bonus_temp": 37,
+        "penalty_temp": 40,
+        "motivation_bonus_pct_per_k": 1.0,
+        "motivation_penalty_pct_per_k": 1.0,
+        "expected_return_by_forward_temp": [
+          [
+            50.5,
+            38.5
+          ],
+          [
+            52.5,
+            37.5
+          ],
+          [
+            54.5,
+            36.5
+          ],
+          [
+            56.5,
+            35.5
+          ],
+          [
+            58.5,
+            34.5
+          ],
+          [
+            60.5,
+            33.5
+          ],
+          [
+            62.5,
+            32.5
+          ],
+          [
+            65.0,
+            32.0
+          ],
+          [
+            68.0,
+            30.5
+          ],
+          [
+            71.0,
+            29.5
+          ],
+          [
+            74.0,
+            28.5
+          ]
+        ],
+        "ignore_measured_expected": true
+      }
+    ],
+    "halsnaes-forsyning": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.75,
+        "price_dkk_per_m3": null,
         "fixed_fee_dkk_per_year": null,
-        "fixed_fee_dkk_per_m2_year": 35.3,
-        "source_note": "Nakskov/Søllested, pr. 01.01.2027, inkl. moms: forbrugsbidrag 388,00 ekskl. / 485,00 kr./MWh (0,485 kr./kWh), transportbidrag pr. m³ 2,2500 ekskl. / 2,8125 inkl., fast afgift under 16.000 m² 28,24 ekskl. / 35,30 kr./m²/år. Kilde: lollandforsyning.dk/priser-og-gebyrer"
+        "fixed_fee_dkk_per_m2_year": 35.08,
+        "source_note": "Halsnæs Forsyning operates two heating companies with different tariffs. The group-1 2026 figures (0,83 kr/kWh, 34,62 kr/m²) match Halsnæs Varme A/S (Frederiksværk), so the Halsnæs Varme A/S 2027 PDF is used. Hundested Varme ApS 2027 (different: 1.025,00 kr/MWh, 41,14 kr/m²) is NOT used. Kilde: https://hnf.dk/files/media/document/VARME_Halsn%C3%A6s_2027.pdf",
+        "bonus_temp": null,
+        "penalty_temp": 30,
+        "motivation_bonus_pct_per_k": 0,
+        "motivation_penalty_pct_per_k": 0.4,
+        "expected_return_by_forward_temp": [
+          [
+            57,
+            49
+          ],
+          [
+            58,
+            47
+          ],
+          [
+            59,
+            46
+          ],
+          [
+            60,
+            45
+          ],
+          [
+            61,
+            44
+          ],
+          [
+            62,
+            43
+          ],
+          [
+            63,
+            41
+          ],
+          [
+            64,
+            40
+          ],
+          [
+            65,
+            40
+          ],
+          [
+            66,
+            39
+          ],
+          [
+            67,
+            38
+          ],
+          [
+            68,
+            37
+          ],
+          [
+            69,
+            36
+          ],
+          [
+            70,
+            36
+          ],
+          [
+            71,
+            35
+          ],
+          [
+            72,
+            34
+          ],
+          [
+            73,
+            34
+          ],
+          [
+            74,
+            33
+          ],
+          [
+            75,
+            32
+          ],
+          [
+            76,
+            32
+          ],
+          [
+            77,
+            31
+          ],
+          [
+            78,
+            31
+          ],
+          [
+            79,
+            30
+          ],
+          [
+            80,
+            30
+          ]
+        ]
+      }
+    ],
+    "hammel-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.625,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 1375.0,
+        "fixed_fee_dkk_per_m2_year": 28.75,
+        "source_note": "Takstblad 'FJERNVARMETAKSTER for perioden 01.01.2027 – 31.12.2027' (Prisliste-2027.pdf, linked as 'Takstblad fjernvarme pr. 1/1-2027' on hammelfjernvarme.dk/oekonomi/priser-fjernvarme). All rates incl. moms. No m³ charge. Kilde: https://hammelfjernvarme.dk/p/Hammel%20Fjernvarme/Priser/Prisliste-2027.pdf",
+        "bonus_temp": null,
+        "penalty_temp": 25,
+        "motivation_bonus_dkk_per_kwh_per_k": 0,
+        "motivation_penalty_dkk_per_kwh_per_k": 0.00936,
+        "expected_return_by_forward_temp": [
+          [
+            30,
+            5
+          ],
+          [
+            130,
+            105
+          ]
+        ],
+        "ignore_measured_expected": true
+      }
+    ],
+    "helsinge-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.73,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 625.0,
+        "fixed_fee_dkk_per_m2_year": 26.25,
+        "source_note": "Takstblad gældende fra 1. januar 2027, fil 'Takstblad 2027_GODKENDT 081226' (godkendt 08.12.2026, linket fra helsingefjernvarme.dk/oekonomi/priser). Prisen pr. kWh er 730,00 kr./MWh inkl. moms. Den ekstra 1,5 %-tillægssats under 15 °C har ingen eget felt; den ligger oven i de 1 % under 25 °C. Kilde: https://www.helsingefjernvarme.dk/p/Helsinge%20Fjernvarme/Takstblade/Takstblad-2027GODKENDT-081226."
+      }
+    ],
+    "hinnerup-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.55,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 1000.0,
+        "fixed_fee_dkk_per_m2_year": 26.25,
+        "source_note": "Officiel side 'Takstblad 2027' (hinnerupfjernvarme.dk/tarifblad-2027) med PDF-link. Standardhus 125 m2/13,4 MWh: 13,4 MWh x 550,00 + 125 m2 x 26,25 + abonnement 1.000,00 = 11.651,25 kr./år ifølge https://hinnerupfjernvarme.dk/priser-2027. Samme side omtaler 'de varslede prisændringer fra 1. januar 2027' (bestyrelsesvedtaget tarifblad). Kilde: https://hinnerupfjernvarme.dk/tarifblad-2027"
+      }
+    ],
+    "hobro-varmevaerk": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.79143,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 500.0,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "Hobro Varmeværk har offentliggjort to tarifblade for 'Gammelt område' (det oprindelige Hobro-byområde, rummeterbaseret fast bidrag): forbrugsbidrag 791,43 kr./MWh (0,79143 kr./kWh) for 1/1-31/12 2027 og 870,57 kr./MWh (0,87057 kr./kWh) fra 1/2-31/12 2027 - en stigning på 10,0 % pr. 1. februar 2027. Begge PDF'er ligger på hobrovarme.dk/oekonomi/priser; nyhed 30.11.2026 'Nye tariffer pr. 1/1-2027'. ",
+        "effective_to": "2027-01-31"
+      },
+      {
+        "year": 2027,
+        "effective_from": "2027-02-01",
+        "price_dkk_per_kwh": 0.87057,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 500.0,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "Hobro Varmeværk har offentliggjort to tarifblade for 'Gammelt område' (det oprindelige Hobro-byområde, rummeterbaseret fast bidrag): forbrugsbidrag 791,43 kr./MWh (0,79143 kr./kWh) for 1/1-31/12 2027 og 870,57 kr./MWh (0,87057 kr./kWh) fra 1/2-31/12 2027 - en stigning på 10,0 % pr. 1. februar 2027. Begge PDF'er ligger på hobrovarme.dk/oekonomi/priser; nyhed 30.11.2026 'Nye tariffer pr. 1/1-2027'. "
       }
     ],
     "kalundborg-forsyning": [
@@ -108,6 +733,849 @@
         "fixed_fee_dkk_per_year": 337.5,
         "fixed_fee_dkk_per_m2_year": 37.49,
         "source_note": "Kalundborg Varmeforsyning, takster pr. 01.01.2027, inkl. moms: variabel pris 601,80 ekskl. / 752,25 kr./MWh (0,75225 kr./kWh), arealbidrag 30,00 ekskl. / 37,49 kr./m²/år (første 1.000 m²), målerleje 270,00 ekskl. / 337,50 kr./år indtil 1.000 m², belastningsbidrag 0,50 ekskl. / 0,63 kr. pr. cirkuleret m³, motivationsfaktor 3,00 ekskl. / 3,75 kr./MWh/°C ved årsgennemsnits-returtemperatur 45 °C. Kilde: Takstblad Kalundborg Fjernvarme 2027 (kalfor.dk)"
+      }
+    ],
+    "kerteminde-forsyning": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.595,
+        "price_dkk_per_m3": 5.48,
+        "fixed_fee_dkk_per_year": 887.0,
+        "fixed_fee_dkk_per_m2_year": 22.5,
+        "source_note": "Table on the utility's own 'Priser for fjernvarme' page has 2026 and 2027 columns, all amounts 'inkl. moms'. Price falls from 0,642 to 0,595 kr/kWh. Kilde: https://www.kertemindeforsyning.dk/varme/priser-for-fjernvarme"
+      }
+    ],
+    "lemvig-varmevaerk": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.4,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 2000.0,
+        "fixed_fee_dkk_per_m2_year": 27.5,
+        "source_note": "Own-site notice: board decided to lower prices for both 2026 and 2027; the table is stated as incl. moms ('Prisnedsættelsen gælder både 2026 og 2027'). The 2027 takstblad itself is not yet posted: lemvig-varmevaerk.dk/oekonomi still links 'Tariffer for 01.01.2026 til 31.12.2026'. Incitamentstarif curve taken from Takstblad-2026.pdf (2026 table differs slightly from the older 2023 table on the webs",
+        "bonus_temp": null,
+        "penalty_temp": 30,
+        "motivation_bonus_pct_per_k": 0,
+        "motivation_penalty_pct_per_k": 1.5,
+        "motivation_penalty_max_pct": 25.0,
+        "expected_return_by_forward_temp": [
+          [
+            60,
+            40
+          ],
+          [
+            61,
+            39
+          ],
+          [
+            62,
+            38
+          ],
+          [
+            63,
+            37
+          ],
+          [
+            64,
+            37
+          ],
+          [
+            65,
+            36
+          ],
+          [
+            66,
+            35
+          ],
+          [
+            67,
+            34
+          ],
+          [
+            68,
+            33
+          ],
+          [
+            69,
+            33
+          ],
+          [
+            70,
+            32
+          ],
+          [
+            71,
+            31
+          ],
+          [
+            72,
+            30
+          ]
+        ],
+        "ignore_measured_expected": true
+      }
+    ],
+    "lokken-varmevaerk": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.44375,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 2343.75,
+        "fixed_fee_dkk_per_m2_year": 24.56,
+        "source_note": "Prisblad 2027 (samme tabel viser 2026 og 2027; 2027-kolonnerne anvendt). Forbrug 355,00 kr./MWh ekskl. = 443,75 inkl. (uændret fra 2026). Motivationstarif-tabel og satser fra https://www.loekkenvarmevaerk.dk/motivationstarif ('Motivationstarif 2027'). Regnskabsår = kalenderår. Kilde: https://www.loekkenvarmevaerk.dk/prisblad",
+        "bonus_temp": 37,
+        "penalty_temp": 37,
+        "motivation_bonus_pct_per_k": 1.0,
+        "motivation_penalty_pct_per_k": 1.0,
+        "expected_return_by_forward_temp": [
+          [
+            55,
+            41
+          ],
+          [
+            56,
+            41
+          ],
+          [
+            57,
+            40
+          ],
+          [
+            58,
+            40
+          ],
+          [
+            59,
+            39
+          ],
+          [
+            60,
+            39
+          ],
+          [
+            61,
+            39
+          ],
+          [
+            62,
+            38
+          ],
+          [
+            63,
+            38
+          ],
+          [
+            64,
+            37
+          ],
+          [
+            65,
+            37
+          ],
+          [
+            66,
+            37
+          ],
+          [
+            67,
+            36
+          ],
+          [
+            68,
+            36
+          ],
+          [
+            69,
+            36
+          ],
+          [
+            70,
+            35
+          ],
+          [
+            71,
+            35
+          ],
+          [
+            72,
+            35
+          ],
+          [
+            73,
+            34
+          ],
+          [
+            74,
+            34
+          ],
+          [
+            75,
+            34
+          ]
+        ],
+        "ignore_measured_expected": true
+      }
+    ],
+    "lolland-forsyning": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.485,
+        "price_dkk_per_m3": 2.8125,
+        "fixed_fee_dkk_per_year": null,
+        "fixed_fee_dkk_per_m2_year": 35.3,
+        "source_note": "Nakskov/Søllested, pr. 01.01.2027, inkl. moms: forbrugsbidrag 388,00 ekskl. / 485,00 kr./MWh (0,485 kr./kWh), transportbidrag pr. m³ 2,2500 ekskl. / 2,8125 inkl., fast afgift under 16.000 m² 28,24 ekskl. / 35,30 kr./m²/år. Kilde: lollandforsyning.dk/priser-og-gebyrer"
+      }
+    ],
+    "losning-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.83125,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 562.5,
+        "fixed_fee_dkk_per_m2_year": 35.0,
+        "source_note": "Figures in the 30.11.2026 notice are ekskl. moms (the 2026 comparison values 650 kr./MWh and 27 kr./m² are the ex-VAT 2026 rates in Takstblad 2026), so they are multiplied by 1,25 here: 665 kr./MWh → 0,83125 kr./kWh inkl. moms; 28 kr./m² → 35,00 kr./m². The 2027 takstblad is not published yet: losningfjernvarme.dk/priser/takstblad still links only Takstblad 2026, and the site says 'Årsopgørelser f"
+      }
+    ],
+    "middelfart-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.7625,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 575.0,
+        "fixed_fee_dkk_per_m2_year": 22.0,
+        "source_note": "'TAKSTBLAD – Gældende pr. 1. januar 2027'. Energiforbrug 0,7625 kr./kWh incl. moms (0,61 ekskl.). Varsling (nyhed 25/11-2026) confirms ~8,8% increase: abonnement +75 kr./måler/year (500->575), grundbidrag +2,00 kr./m² in all areas (20->22 / 30->32), energy +0,0575 kr./kWh. 2026 values: 0,705 kr./kWh, abonnement 500, grundbidrag 20,00 (før 2022-tier). Website /priser/varmepris still links the 2026 ",
+        "bonus_temp": 38,
+        "penalty_temp": 38,
+        "motivation_bonus_pct_per_k": 1.0,
+        "motivation_penalty_pct_per_k": 1.0,
+        "motivation_bonus_max_pct": 20.0,
+        "motivation_penalty_max_pct": 20.0,
+        "expected_return_by_forward_temp": [
+          [
+            75,
+            33
+          ],
+          [
+            74,
+            33
+          ],
+          [
+            73,
+            33
+          ],
+          [
+            72,
+            34
+          ],
+          [
+            71,
+            34
+          ],
+          [
+            70,
+            34
+          ],
+          [
+            69,
+            34
+          ],
+          [
+            68,
+            35
+          ],
+          [
+            67,
+            35
+          ],
+          [
+            66,
+            35
+          ],
+          [
+            65,
+            36
+          ],
+          [
+            64,
+            36
+          ],
+          [
+            63,
+            36
+          ],
+          [
+            62,
+            36
+          ],
+          [
+            61,
+            37
+          ],
+          [
+            60,
+            37
+          ],
+          [
+            59,
+            37
+          ],
+          [
+            58,
+            38
+          ],
+          [
+            57,
+            38
+          ],
+          [
+            56,
+            38
+          ],
+          [
+            55,
+            38
+          ],
+          [
+            54,
+            39
+          ],
+          [
+            53,
+            39
+          ],
+          [
+            52,
+            39
+          ],
+          [
+            51,
+            40
+          ],
+          [
+            50,
+            40
+          ]
+        ],
+        "ignore_measured_expected": true
+      }
+    ],
+    "mosede-fjernvarmevaerk": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.3825,
+        "price_dkk_per_m3": 6.85,
+        "fixed_fee_dkk_per_year": 600.0,
+        "fixed_fee_dkk_per_m2_year": 70.02,
+        "source_note": "Prisoversigten er Greve Fjernvarmes egen (godkendt af bestyrelsen 22-09-2026, ikrafttrædelse 01-01-2027, anmeldt til Forsyningstilsynet). Greve Fjernvarmes Mosede-FAQ siger: 'Fra den 1. januar 2027 gælder Greve Fjernvarmes priser og vilkår for forbrugerne i Mosede.' fixed_fee_dkk_per_m2_year = 35,39 + 34,63 = 70,02 (summen er min beregning af to satser fra to officielle kilder, ikke et enkelt tal "
+      }
+    ],
+    "nyborg-forsyning": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.75,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 750.0,
+        "fixed_fee_dkk_per_m2_year": 16.0,
+        "source_note": "Nyborg Forsyning's own 'Nye priser 2027' page: prices apply 01.01-31.12.2027. No motivation/afkøling tariff listed. Kilde: https://www.nfs.as/nyheder/nye-priser-2027/"
+      }
+    ],
+    "praestoe-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 1.04475,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 1576.0,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "Takstblad 2027, 'Periode: 1. januar – 31. december 2027', linket fra praestoe-fjernvarme.dk/oekonomi/priser. Forbrugsafgift 1.044,75 kr./MWh inkl. moms (835,80 ekskl.). Varslet stigning ~40 % svarer til 22.325,65 kr./år for standardhuset mod 16.000 kr. i 2026. Rumafgiften er pr. m³ rumfang, ikke pr. m² BBR, og kan derfor ikke lægges i fixed_fee_dkk_per_m2_year. Kilde: https://praestoe-fjernvarme.d",
+        "bonus_temp": 33,
+        "penalty_temp": 37,
+        "motivation_bonus_pct_per_k": 1.0,
+        "motivation_penalty_pct_per_k": 1.0
+      }
+    ],
+    "ringkobing-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.5625,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 375.0,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "Prisliste gældende pr. 1. januar 2027 (linked as 'Takstblad pr. 1. januar 2027' on rfv.dk/priser). Forbrug 562,50 kr./MWh inkl. moms. All figures incl. VAT as printed in the document. Kilde: https://rfv.dk/p/Ringk%C3%B8bing%20Fjernvarmev%C3%A6rk/Priser/Takstblad---g%C3%A6ldende-pr.-1.-januar-2027.pdf",
+        "bonus_temp": 30,
+        "penalty_temp": 38,
+        "motivation_bonus_pct_per_k": 1.5,
+        "motivation_penalty_pct_per_k": 1.5,
+        "motivation_bonus_max_pct": 25.0,
+        "motivation_penalty_max_pct": 25.0,
+        "expected_return_by_forward_temp": [
+          [
+            64,
+            31.0
+          ],
+          [
+            63,
+            31.0
+          ],
+          [
+            62,
+            31.4
+          ],
+          [
+            61,
+            31.9
+          ],
+          [
+            60,
+            32.3
+          ],
+          [
+            59,
+            32.8
+          ],
+          [
+            58,
+            33.2
+          ],
+          [
+            57,
+            33.7
+          ],
+          [
+            56,
+            34.1
+          ],
+          [
+            55,
+            34.6
+          ],
+          [
+            54,
+            35.0
+          ],
+          [
+            53,
+            35.4
+          ],
+          [
+            52,
+            35.9
+          ],
+          [
+            51,
+            36.3
+          ],
+          [
+            50,
+            36.8
+          ],
+          [
+            49,
+            37.0
+          ],
+          [
+            48,
+            37.3
+          ],
+          [
+            47,
+            37.3
+          ]
+        ],
+        "ignore_measured_expected": true
+      }
+    ],
+    "skaarup-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.9525,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 937.5,
+        "fixed_fee_dkk_per_m2_year": 37.5,
+        "source_note": "This is the tariff in force on 1 January 2027: the current takstblad runs 01-04-2026 to 31-03-2027 (same figures as t2026, which starts 2026-04-01). No takstblad for 2027-04-01 onwards has been published yet on skaarup-fjernvarme.dk (news list has nothing newer than 2025), so only Q1 2027 is covered by an official document. Price 0.9525 kr./kWh, fixed 937.5 kr./år, 37.5 kr./m². Kilde: https://skaa",
+        "effective_to": "2027-03-31",
+        "bonus_temp": null,
+        "penalty_temp": 25,
+        "motivation_bonus_pct_per_k": 0,
+        "motivation_penalty_pct_per_k": 1.0,
+        "expected_return_by_forward_temp": [
+          [
+            30,
+            5
+          ],
+          [
+            130,
+            105
+          ]
+        ],
+        "ignore_measured_expected": true
+      }
+    ],
+    "skorping-varmevaerk": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.75,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 950.0,
+        "fixed_fee_dkk_per_m2_year": 30.0,
+        "source_note": "Takstblad 2027 vedtaget 19.11.2026, anmeldt til Forsyningstilsynet 29.12.2026, gældende 01.01.2027. Nyhed 17.12.2026: 'Varmeprisen er uændret i 2027' - både variabel pris og faste bidrag uændret i forhold til 2026. Fast bidrag er nyt i forhold til t2026 (som ikke havde fm2). Kilde: https://skoerpingvarmevaerk.dk/p/Sk%C3%B8rping%20Varmev%C3%A6rk/Filer/Priser/27---Takstblad---L%C3%B8bende-betalinger"
+      }
+    ],
+    "solrod-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.83625,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 625.0,
+        "fixed_fee_dkk_per_m2_year": 41.7125,
+        "source_note": "Takstblad 2027, 'Gældende fra 1. januar 2027, Vedtaget af bestyrelsen den 3. december 2026'. Variable price 669 kr./MWh ekskl. = 836,25 kr./MWh inkl. (= 0,83625 kr./kWh). Gl. Havdrup har egen tariff: 794 kr./MWh + gennemsnit af sidste 3 års forbrug 628 kr./MWh + fastafgift 2.273 kr./år pr. måler (alle inkl. moms). Storforbrugere (>500 m2): fastbidrag 15,00/12,50/10,00 kr./m2 ekskl. moms. motivatio",
+        "bonus_temp": null,
+        "penalty_temp": 20,
+        "motivation_bonus_dkk_per_kwh_per_k": 0,
+        "motivation_penalty_dkk_per_kwh_per_k": 0.00835,
+        "expected_return_by_forward_temp": [
+          [
+            30,
+            10
+          ],
+          [
+            130,
+            110
+          ]
+        ],
+        "ignore_measured_expected": true
+      }
+    ],
+    "taarnby-forsyning": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.47812,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 998.16,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "Varmepriser for 2027 godkendt af Tårnby Forsynings bestyrelse 25.11.2026, gældende fra 1.1.2027 (nyhedsside). Tallene er bekræftet i den officielle 'Takstblad for Varme 2027' (scannet PDF, 2 sider): https://taarnbyforsyning.dk/files/media/document/Takstblad%20for%20Varme%202027.pdf - kolonnen 2027 viser Variabelt bidrag 106,25 kr./GJ ekskl. / 132,81 kr./GJ inkl. moms, Effektbidrag 114,67/143,34 - "
+      }
+    ],
+    "thorsoe-fjernvarmevaerk": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.3695,
+        "price_dkk_per_m3": 2.5,
+        "fixed_fee_dkk_per_year": 3861.25,
+        "fixed_fee_dkk_per_m2_year": 11.88,
+        "source_note": "TARIFBLAD 2027 (columns: Excl. moms / Incl. moms; incl. moms values used). Vandforbrug 2,50 kr./m3 inkl. moms matches t2026 m3. Standardhus 125 m² / 13,4 MWh: 11.591 kr./år inkl. moms. No motivation/afkøling tariff in this tarifblad. Afregningsåret løber 1. januar til 31. december. Kilde: https://thorsoefjernvarme.dk/p/Thors%C3%B8%20Fjernvarmev%C3%A6rk/Takster/Tarifblad-2027.pdf"
+      }
+    ],
+    "varmega": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.675,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 625.0,
+        "fixed_fee_dkk_per_m2_year": 15.0,
+        "source_note": "Takstblad 2027 (kategori 736-742 Vejen). Øvrige elementer: 'Forbrugsbidrag - Returvarme pr. MWh 270,00 337,50'; midlertidigt Skodborg-tillæg 200,00 kr./MWh inkl. moms i 30 år fra tilslutningsdato for nye kunder i Skodborg (ikke i vores model). Måleromkostninger er uændret 625 kr./år og effektbidrag uændret 15 kr./m2 i forhold til 2026. Kilde: https://varmega.dk/p/Varmega/Filer/Takstblad/Takstblad-",
+        "bonus_temp": 30,
+        "penalty_temp": 37.5,
+        "motivation_bonus_pct_per_k": 1.5,
+        "motivation_penalty_pct_per_k": 1.5,
+        "expected_return_by_forward_temp": [
+          [
+            50,
+            39.35
+          ],
+          [
+            51,
+            39.05
+          ],
+          [
+            52,
+            38.65
+          ],
+          [
+            53,
+            38.35
+          ],
+          [
+            54,
+            37.95
+          ],
+          [
+            55,
+            37.65
+          ],
+          [
+            56,
+            37.25
+          ],
+          [
+            57,
+            36.95
+          ],
+          [
+            58,
+            36.65
+          ],
+          [
+            59,
+            36.35
+          ],
+          [
+            60,
+            36.05
+          ],
+          [
+            61,
+            35.75
+          ],
+          [
+            62,
+            35.45
+          ],
+          [
+            63,
+            35.25
+          ],
+          [
+            64,
+            34.85
+          ],
+          [
+            65,
+            34.65
+          ],
+          [
+            66,
+            34.45
+          ],
+          [
+            67,
+            34.15
+          ],
+          [
+            68,
+            33.95
+          ],
+          [
+            69,
+            33.65
+          ],
+          [
+            70,
+            33.45
+          ],
+          [
+            71,
+            33.15
+          ],
+          [
+            72,
+            32.95
+          ],
+          [
+            73,
+            32.75
+          ],
+          [
+            74,
+            32.55
+          ],
+          [
+            75,
+            32.25
+          ],
+          [
+            76,
+            32.05
+          ],
+          [
+            77,
+            31.85
+          ],
+          [
+            78,
+            31.65
+          ],
+          [
+            79,
+            31.45
+          ],
+          [
+            80,
+            31.25
+          ],
+          [
+            81,
+            31.05
+          ]
+        ],
+        "ignore_measured_expected": true
+      }
+    ],
+    "vejle-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.65,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 625.0,
+        "fixed_fee_dkk_per_m2_year": 26.25,
+        "source_note": "Takstblad 2027 linked from vejlefjernvarme.dk/oekonomi/takster. Forbrugsbidrag 650,00 kr./MWh incl. moms (520,00 ekskl.); same figures in the 'Varsling om prisændringer 2027' letter (618,75 -> 650,00 kr./MWh, abonnement unchanged 625 kr., effektbidrag 23,75 -> 26,25 kr./m²). expected_return_by_forward_temp uses the upper end of each stated forward-temperature interval. Kilde: https://vejlefjernvar",
+        "bonus_temp": 37,
+        "penalty_temp": 37,
+        "motivation_bonus_pct_per_k": 1.0,
+        "motivation_penalty_pct_per_k": 1.0,
+        "motivation_bonus_max_pct": 25.0,
+        "motivation_penalty_max_pct": 25.0,
+        "expected_return_by_forward_temp": [
+          [
+            80,
+            36
+          ],
+          [
+            72,
+            37
+          ],
+          [
+            68,
+            38
+          ],
+          [
+            65,
+            39
+          ],
+          [
+            61,
+            40
+          ],
+          [
+            58,
+            41
+          ],
+          [
+            55,
+            42
+          ],
+          [
+            53,
+            43
+          ],
+          [
+            50,
+            44
+          ]
+        ],
+        "ignore_measured_expected": true
+      }
+    ],
+    "vestforbraending": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.56828,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": null,
+        "fixed_fee_dkk_per_m2_year": null,
+        "source_note": "Official price table on vestfor.dk ('Priser og gebyrer') with period selector '1. januar 2027 - 31. december 2027', area 'Vestforbrænding, ekskl. Deltakvarteret'. Prices shown 'Kr. inkl. moms'. 2026 value in the same table is 526,19 kr./MWh, matching t2026. Second area 'Deltakvarteret, Vinge' has a different tariff (fast 485,21 kr./month, variabel 629,38 kr./MWh) and is not used. Fast varmepris 20"
+      }
+    ],
+    "vordingborg-fjernvarme": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.98625,
+        "price_dkk_per_m3": 2.0,
+        "fixed_fee_dkk_per_year": 2258.75,
+        "fixed_fee_dkk_per_m2_year": 15.63,
+        "source_note": "Officiel prisliste \"2027 - Fjernvarmepriser\" (linket fra vordingborgforsyning.dk/takster-og-tilbagebetaling/takster-og-priser/takster-2027). 2027: 789,00 kr./MWh ekskl. = 986,25 kr./MWh inkl. moms (2026: 768,00/960,00). Rumbidrag 15,63 kr./m² (2026: 15,00), abonnement 2.258,75 kr./år (2026: 2.200,00), gennemstrømning 2,00 kr./m³ (uændret). Prislisten indeholder ingen afkølings-/motivationstarif og"
+      }
+    ],
+    "vraa-varmevaerk": [
+      {
+        "year": 2027,
+        "effective_from": "2027-01-01",
+        "price_dkk_per_kwh": 0.76875,
+        "price_dkk_per_m3": null,
+        "fixed_fee_dkk_per_year": 2062.5,
+        "fixed_fee_dkk_per_m2_year": 28.75,
+        "source_note": "Prisblad 2027 (VV-Prisblad_010127.pdf) ligger på vraa-varmevaerk.dk/oekonomi/priser-vraa-varmevaerk. Pressemeddelelse bekræfter: 'Prisen pr. MWh stiger fra 545 kr. til 615 kr.' fra 1. januar 2027 (ekskl. moms; 615 x 1,25 = 768,75 inkl.). Aconto ændres fra 4 til 6 rater i 2027. Kilde: https://vraa-varmevaerk.dk/p/Vr%C3%A5%20Varmev%C3%A6rk/Filer/Priser/VV-Prisblad_010127.pdf",
+        "bonus_temp": 32,
+        "penalty_temp": 40,
+        "motivation_bonus_pct_per_k": 1.5,
+        "motivation_penalty_pct_per_k": 1.5,
+        "expected_return_by_forward_temp": [
+          [
+            63,
+            31.0
+          ],
+          [
+            62,
+            31.44
+          ],
+          [
+            61,
+            31.88
+          ],
+          [
+            60,
+            32.32
+          ],
+          [
+            59,
+            32.760000000000005
+          ],
+          [
+            58,
+            33.2
+          ],
+          [
+            57,
+            33.64
+          ],
+          [
+            56,
+            34.08
+          ],
+          [
+            55,
+            34.519999999999996
+          ],
+          [
+            54,
+            34.96
+          ],
+          [
+            53,
+            35.4
+          ],
+          [
+            52,
+            35.84
+          ],
+          [
+            51,
+            36.28
+          ],
+          [
+            50,
+            36.72
+          ]
+        ],
+        "ignore_measured_expected": true
       }
     ]
   }

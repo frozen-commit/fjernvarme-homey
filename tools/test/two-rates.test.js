@@ -205,6 +205,8 @@ test('every tariff with one rate gives exactly the same figures as before', () =
   for (const utility of UTILITIES) {
     for (const tariff of utility.tariffs) {
       if (tariff.motivationBonusPctPerK != null || tariff.motivationBonusDkkPerKwhPerK != null) continue;
+      // A tariff that ignores the utility's measured expected return is a new rule, not the old one.
+      if (tariff.ignoreMeasuredExpected === true) continue;
       for (const ret of [null, 18, 29.7, 33, 36.4, 41, 52.3, 80]) {
         for (const fwd of [null, 48, 61.5, 70, 95]) {
           for (const exp of [null, 28, 39]) {

@@ -93,13 +93,14 @@ def read_ours():
     return {u["id"]: u for u in json.loads(body)}
 
 
-def old_curve(row):
-    """A neutralCurve we keep because upstream does not publish it."""
+def old_curve(row, start):
+    """A neutralCurve we keep because upstream does not publish it, for the same period only."""
     if not row:
         return None
-    if (row.get("tariff") or {}).get("neutralCurve"):
-        return row["tariff"]["neutralCurve"]
-    return next((t.get("neutralCurve") for t in (row.get("tariffs") or []) if t.get("neutralCurve")), None)
+    for t in (row.get("tariffs") or []):
+        if t.get("validFrom") == start and t.get("neutralCurve"):
+            return t["neutralCurve"]
+    return None
 
 
 def periods(tariffs):
@@ -117,6 +118,13 @@ def periods(tariffs):
             end = (dt.date.fromisoformat(dated[i + 1][0]) - dt.timedelta(days=1)).isoformat()
         else:
             end = f"{t['year']}-12-31"
+        # A tariff the utility published with an end date, e.g. a heating year
+        # that ends on 31 May. Without it the period would run to the year end.
+        explicit = t.get("effective_to")
+        if explicit:
+            if explicit < start:
+                raise SystemExit(f"effective_to {explicit} ends before effective_from {start}")
+            end = explicit
         out.append((start, end, t))
     return out
 
@@ -208,7 +216,7 @@ def main():
 
     def add(uid, name, city, portal, status, login, tariffs, row_status=None, eforsyning=None):
         old = ours.get(uid)
-        block = [tariff_block(a, b, t, old_curve(old)) for a, b, t in periods(tariffs)]
+        block = [tariff_block(a, b, t, old_curve(old, a)) for a, b, t in periods(tariffs)]
         rows.append({
             "id": uid,
             "name": name,

@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- 38 værker har fået deres 2027-takst: pris pr. kWh, m³-pris og faste bidrag. 19 af dem har
+  også afkølingsmotivation for 2027, enten med faste grænser eller med en kurve pr.
+  fremløbstemperatur. De øvrige står uden motivation, fordi takstbladet ikke giver grænser
+  appen kan regne med (trinwise satser, grafer eller uafklarede tal).
+- DKAnords liste er opdateret (27/12-2026). Nye værker: Bramming Fjernvarme (E|Forsyning) og
+  Forsyning Helsingør (KMD, uden login-parametre, så den vises som ikke understøttet endnu).
+  Svendborg har fået 2027, og 14 værker har fået motivationssatser fra DKAnord. Satserne
+  virker først, når grænserne kendes, eller brugeren skriver dem i indstillingerne.
+- En takst kan nu have en slutdato (effective_to). Den bruges til de tre værker hvis 2027-takst
+  kun løber en del af året: Ans til 31/5, Ansager til 31/5 og Skårup til 31/3.
+- Indstillingerne viser "forventet retur afhænger af fremløbet" og tomme felter for Bonus
+  under og Gebyr over, når taksten har en kurve pr. fremløbstemperatur. Før blev der vist et
+  fast tal, der kun passede ved én fremløbstemperatur.
+
 - Nyt værk: FD Hvidovre (E|Forsyning) med takster for 2026 og 2027. Det vises som "ikke
   afprøvet endnu", indtil appen har hentet data derfra. Værkets neutrale område er en
   afkøling på 25-35 °C, så den forventede retur vises som fremløbet minus 30 °C og ikke

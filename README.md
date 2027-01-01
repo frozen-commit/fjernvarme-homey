@@ -135,6 +135,7 @@ nearest tariff. Add a new year as another entry and leave the old one in place.
 | `penaltyTemp` | Fee above this return temperature. `null` = no fee |
 | `neutralCurve` | Optional, `[[flow, return], ...]` with at least two points: the middle of the band for each flow temperature, or the fee limit when there is no bonus. The band keeps its width, `penaltyTemp - bonusTemp` |
 | `ignoreMeasuredExpected` | Optional, `true` when the band is a cooling (flow minus return) and not a return temperature: the curve decides, not the expected return temperature E\|Forsyning sends. A day without a flow temperature then has no bonus or fee |
+| `effective_to` | Optional end date for the period, `yyyy-mm-dd`, when the tariff only runs part of its year (a heating year that ends 31 May). Without it the period ends with the tariff year or the day before the next tariff |
 | `sourceNote` | Text, not shown in the app |
 
 The bonus or fee is counted from the edge of the neutral band. The heat price, m³ price, limits and
