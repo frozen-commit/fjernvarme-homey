@@ -128,14 +128,14 @@ test('FD Hvidovre: the snapshot shows 40 °C expected at 70 °C flow, and the fe
   assert.equal(snapshot.economy.costDay, Math.round(50 * (0.53502 + 0.0161) * 100) / 100);
 });
 
-test('FD Hvidovre: listed as not tested yet, with both rates for the settings view', async (t) => {
+test('FD Hvidovre: confirmed by a real sync, with both rates for the settings view', async (t) => {
   assert.equal(UTILITIES.filter((u) => u.id === 'fd-hvidovre').length, 1);
   t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-10T10:00:00Z') });
   const { utilities } = await api.utilities({ homey: { app: { config: {} } } });
   const u = utilities.find(({ id }) => id === 'fd-hvidovre');
   assert.deepEqual(
     [u.backend, u.supported, u.confirmed, u.coolingBand, u.bonusPctPerK, u.bonusMaxPct, u.feePctPerK, u.feeMaxPct],
-    ['eforsyning', true, false, true, 0.5, 10, 1, 10],
+    ['eforsyning', true, true, true, 0.5, 10, 1, 10],
   );
   assert.equal(byId('fd-hvidovre').tariffs[1].motivationBonusMaxPct, null);
 });
