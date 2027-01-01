@@ -203,9 +203,12 @@
     <div class="card">
       <h2 data-i18n="utility.title">Forsyningsselskab</h2>
       <div>
+        <label for="utilitySearch" data-i18n="utility.search">Søg i listen</label>
+        <input id="utilitySearch" type="search" autocomplete="off" spellcheck="false" data-i18n-ph="utility.searchPh" placeholder="Skriv navn eller by" />
         <label for="utilitySelect" data-i18n="utility.select">Vælg dit fjernvarmeværk</label>
         <select id="utilitySelect"></select>
       </div>
+      <div id="utilityNoMatch" class="hint hidden" data-i18n="utility.noMatch">Ingen værker matcher</div>
       <div id="utilityHint" class="hint" style="margin-top:8px"></div>
       <div class="row" style="margin-top:12px">
         <button id="btnSaveUtility" class="btn primary" type="button" data-i18n="utility.save">Gem værk</button>
@@ -349,6 +352,9 @@
           'annual.noVolume': 'm³-bidraget er ikke med i skønnet, fordi appen mangler m³-tal.',
           'utility.title': 'Forsyningsselskab',
           'utility.select': 'Vælg dit fjernvarmeværk',
+          'utility.search': 'Søg i listen',
+          'utility.searchPh': 'Skriv navn eller by',
+          'utility.noMatch': 'Ingen værker matcher',
           'utility.save': 'Gem værk',
           'utility.advanced': 'Avanceret: manuel plant/utility',
           'utility.manualHint': 'Kun hvis værket ikke står i listen. 460 og 0 er Struer.',
@@ -473,6 +479,9 @@
           'annual.noVolume': 'The volume charge is not in the estimate, because the app has no m³ figures.',
           'utility.title': 'Utility company',
           'utility.select': 'Choose your district heating utility',
+          'utility.search': 'Search the list',
+          'utility.searchPh': 'Type a name or city',
+          'utility.noMatch': 'No utilities match',
           'utility.save': 'Save utility',
           'utility.advanced': 'Advanced: manual plant/utility',
           'utility.manualHint': 'Only if the utility is not in the list. 460 and 0 is Struer.',
@@ -679,19 +688,53 @@
           return u.name + (u.city ? ' · ' + u.city : '') + (note ? ' (' + t(note) + ')' : '');
         }
 
+        /** Alphabetical by name, then city. Danish collation puts Æ, Ø and Å where a reader expects them. */
+        function sortUtilitiesByName(list) {
+          const collator = new Intl.Collator('da', { sensitivity: 'base' });
+          return [...list].sort((a, b) => collator.compare(a.name || '', b.name || '')
+            || collator.compare(a.city || '', b.city || ''));
+        }
+
+        /** Letters typed without diacritics still match: "vraa" finds Vrå and "rodovre" finds Rødovre. */
+        function utilityMatches(u, query) {
+          const norm = (value) => String(value || '').toLowerCase()
+            .replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'aa')
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          const q = norm(query).trim();
+          if (!q) return true;
+          return norm(u.name).includes(q) || norm(u.city).includes(q);
+        }
+
+        /** Hide what does not match, but never the utility that is currently chosen. */
+        function filterUtilityList() {
+          const sel = $('utilitySelect');
+          const query = ($('utilitySearch').value || '');
+          let matched = 0;
+          for (const opt of sel.options) {
+            const u = utilityList.find((x) => x.id === opt.value);
+            const hit = !u || utilityMatches(u, query);
+            if (hit) matched += 1;
+            const keep = hit || opt.value === sel.value;
+            opt.hidden = !keep;
+            opt.disabled = !keep;
+          }
+          $('utilityNoMatch').classList.toggle('hidden', matched > 0);
+        }
+
         async function loadUtilities() {
           try {
             const data = await homeyApi('GET', '/utilities', null);
             utilityList = data.utilities || [];
             const sel = $('utilitySelect');
             sel.innerHTML = '';
-            for (const u of utilityList) {
+            for (const u of sortUtilitiesByName(utilityList)) {
               const opt = document.createElement('option');
               opt.value = u.id;
               opt.textContent = utilityLabel(u);
               sel.appendChild(opt);
             }
             sel.value = (state.config && state.config.utilityId) || data.current || '';
+            filterUtilityList();
             showUtilityHint();
           } catch (err) {
             showMessage($('plantMsg'), t('common.utilitiesFailed') + err.message, 'error');
@@ -964,6 +1007,7 @@
         });
 
         $('utilitySelect').addEventListener('change', showUtilityHint);
+        $('utilitySearch').addEventListener('input', filterUtilityList);
 
         $('btnSaveManual').addEventListener('click', async () => {
           await post('/saveConfig', { utilityId: '', plant: $('plant').value, utility: $('utility').value });

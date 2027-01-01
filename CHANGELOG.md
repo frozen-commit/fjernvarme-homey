@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Værkslisten er sorteret alfabetisk, og der er kommet et søgefelt over listen: skriv et navn eller en by, og listen viser kun det der matcher. Danske bogstaver kan skrives uden prikker og ringe ("rodovre" finder Rødovre, "vraa" finder Vrå).
+
 ## 1.5.0
 
 - 38 værker har fået deres 2027-takst: pris pr. kWh, m³-pris og faste bidrag. 19 af dem har
